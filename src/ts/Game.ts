@@ -123,6 +123,11 @@ export class Game extends BaseGame {
 
 		this.setupPlaymat(this.gamedatas)
 		this.setupTooltips()
+		document.addEventListener('pointerdown', (event) => {
+			if (!(event.target instanceof Element) || !event.target.closest('.card-info, .card-info-small')) {
+				this.closeCurrentTooltip()
+			}
+		})
 		this.setupHelpPopin()
 
 		if (!this.isCustomSoundsOn()) {

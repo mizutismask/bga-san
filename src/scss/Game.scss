@@ -606,7 +606,7 @@ svg {
 		height: 20px;
 		position: absolute;
 		bottom: 10px;
-		right: 10px;
+		left: 10px;
 	}
 
 	&.card-info-small {
@@ -615,8 +615,15 @@ svg {
 		height: 11px;
 		position: absolute;
 		bottom: 10px;
-		right: 10px;
+		left: 10px;
 		font-size: x-small;
+	}
+}
+
+@media (any-pointer: coarse), (hover: none) {
+	.css-icon.card-info,
+	.css-icon.card-info-small {
+		display: inline-flex;
 	}
 }
 

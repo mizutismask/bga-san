@@ -45,7 +45,11 @@ const setupFrontDiv = (game: SanGame) => (card: SanCard, div: HTMLElement) => {
 		div.appendChild(info)
 		if (game.cardsManager.isCardVisible(card)) {
 			const tooltipContent = game.cardsManager.getTooltip(card)
-			game.setTooltip(div.id, tooltipContent)
+			// BGA's touch tooltips consume taps before the stock can select the card.
+			// Touch devices use the explicit help button instead (including hybrids).
+			if (navigator.maxTouchPoints === 0 && window.matchMedia('(hover: hover)').matches) {
+				game.setTooltip(div.id, tooltipContent)
+			}
 			game.addTooltipOnClickHelpButton(info.id, tooltipContent)
 		}
 	}
