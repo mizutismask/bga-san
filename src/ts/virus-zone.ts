@@ -1,5 +1,6 @@
 import { Deck } from '../../bga-cards'
 import { BgaCards } from './libs'
+import { ANIMATION_MS } from './base-game'
 import { SanCard, SanGame, SanGamedatas } from './types'
 
 export class VirusZone {
@@ -77,6 +78,24 @@ export class VirusZone {
 		if (!this.token.isConnected || !this.game.animationManager.animationsActive()) {
 			destination.appendChild(this.token)
 		} else if (this.token.parentElement !== destination) {
+			if (window.matchMedia('(hover: none), (pointer: coarse)').matches) {
+				// Keep the token in the slot's coordinate system on mobile.
+				const from = this.token.getBoundingClientRect()
+				destination.appendChild(this.token)
+				const to = this.token.getBoundingClientRect()
+				const scaleX = to.width / this.token.offsetWidth
+				const scaleY = to.height / this.token.offsetHeight
+				if (!scaleX || !scaleY) return
+				const deltaX = (from.left + from.width / 2 - to.left - to.width / 2) / scaleX
+				const deltaY = (from.top + from.height / 2 - to.top - to.height / 2) / scaleY
+				return this.token.animate([
+					{ transform: `translate(${deltaX}px, ${deltaY}px)` },
+					{ transform: 'translate(0, 0)' }
+				], {
+					duration: ANIMATION_MS,
+					easing: 'ease-in-out'
+				}).finished
+			}
 			return this.game.animationManager.slideAndAttach(this.token, destination, {
 				fromPlaceholder: 'off',
 				toPlaceholder: 'off',
