@@ -13,7 +13,7 @@ import { PlayerTurn } from './States/PlayerTurn'
 import { PlayerDecisions } from './States/PlayerDecisions'
 import { CardShopping } from './States/CardShopping'
 import { ImmediateAction } from './States/ImmediateAction'
-import { SPECIAL_EFFECT_PLAY_FROM_DISCARD } from './constants'
+import { SPECIAL_EFFECT_PLAY_FROM_DISCARD, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_CORRUPTION, getCardTypeName } from './constants'
 export class Game extends BaseGame {
 	public choicePanel = new ChoicePanel()
 	public cardsManager!: CardsManager
@@ -73,9 +73,7 @@ export class Game extends BaseGame {
 				_('Your discard pile is empty, so this card cannot play a card from it. Play it anyway?')
 			)
 			if (!confirmed) {
-				for (const stock of Object.values(this.playerTables[this.getPlayerId()]?.handStocks ?? {})) {
-					stock.unselectAll()
-				}
+				this.playerTables[this.getPlayerId()]?.handStock?.unselectAll()
 				this.playedCards.unselectAll()
 				this.river.unselectAll()
 				return
@@ -358,9 +356,9 @@ export class Game extends BaseGame {
 	private setupPrivateCounters(player: SanPlayer) {
 		const playerId = Number(player.id)
 		const counters = [
-			{ name: 'propaganda', icon: 4, label: _('Propaganda') },
-			{ name: 'hacking', icon: 3, label: _('Hacking') },
-			{ name: 'corruption', icon: 2, label: _('Corruption') },
+			{ name: 'propaganda', icon: 4, label: getCardTypeName(CARD_TYPE_PROPAGANDA) },
+			{ name: 'hacking', icon: 3, label: getCardTypeName(CARD_TYPE_HACKING) },
+			{ name: 'corruption', icon: 2, label: getCardTypeName(CARD_TYPE_CORRUPTION) },
 			{ name: 'income', icon: 14, label: _('Income') },
 		]
 		const zone = document.getElementById(`player-resources-${player.id}`)!
@@ -537,9 +535,9 @@ export class Game extends BaseGame {
 				)
 
 				const resourceIcons = [
-					{ name: 'propaganda', icon: 4, label: _('Propaganda') },
-					{ name: 'hacking', icon: 3, label: _('Hacking') },
-					{ name: 'corruption', icon: 2, label: _('Corruption') },
+					{ name: 'propaganda', icon: 4, label: getCardTypeName(CARD_TYPE_PROPAGANDA) },
+					{ name: 'hacking', icon: 3, label: getCardTypeName(CARD_TYPE_HACKING) },
+					{ name: 'corruption', icon: 2, label: getCardTypeName(CARD_TYPE_CORRUPTION) },
 					{ name: 'income', icon: 14, label: _('Income') },
 					{ name: 'virus', icon: 3, label: _('Virus track') }
 				]
@@ -784,7 +782,7 @@ export class Game extends BaseGame {
 				const fromPlayerDeck = args.from === 'DECK' || String(args.from) === 'deck' ||
 					String(args.from).startsWith('player_deck_')
 				const fromDiscard = String(args.from).startsWith('plyr_discrd')
-				await this.playerTables[playerId]?.handStocks[card.type_arg]?.addCard(card, {
+				await this.playerTables[playerId]?.handStock?.addCard(card, {
 					fromElement: fromPlayerDeck
 						? this.playerTables[playerId]?.playerDeckElement ?? this.bga.playerPanels.getElement(playerId)
 						: fromDiscard

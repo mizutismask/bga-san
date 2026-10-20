@@ -50,31 +50,9 @@ export class PlayerTurn {
 			if (args.selectableHandCards.length === 0) {
 				this.bga.statusBar.setTitle(_('${you} don’t have any card to play'))
 			}
-			//this.game.playerTables[this.game.getPlayerId()].setHandSelectionMode('single', args.selectableHandCards)
-
-			/*const handStocks = Object.values(this.game.playerTables[this.game.getPlayerId()].handStocks)
-			const updatePlaySelectedCardsButton = () => {
-				document.getElementById('playSelectedCards')?.classList.toggle(
-					'disabled',
-					!handStocks.some(stock => stock.getSelection().length > 0)
-				)
-			}
-			this.bga.statusBar.addActionButton(_('Play selected cards'), () => {
-				const cardIds = handStocks.flatMap(stock => stock.getSelection().map(card => card.id))
-				if (cardIds.length > 0) {
-					this.game.takeAction('actPlaySelectedCards', { cardIds: cardIds.join(',') })
-				}
-			}, {
-				id: 'playSelectedCards',
-				color: 'primary'
-			})
-			for (const stock of handStocks) {
-				stock.onSelectionChange = updatePlaySelectedCardsButton
-			}
-			updatePlaySelectedCardsButton()*/
-
 			const selectableCardIds = new Set(args.selectableHandCards.map((card) => card.id))
-			for (const stock of Object.values(this.game.playerTables[this.game.getPlayerId()].handStocks)) {
+			const stock = this.game.playerTables[this.game.getPlayerId()]?.handStock
+			if (stock) {
 				const selectableCards = stock.getCards().filter((card) => selectableCardIds.has(card.id))
 				stock.setSelectionMode(selectableCards.length > 0 ? 'single' : 'none', selectableCards)
 				stock.onSelectionChange = (selection, lastChange) => {
@@ -146,7 +124,8 @@ export class PlayerTurn {
 		for (const button of Object.values(this.game.playerTables[this.game.getPlayerId()]?.playAllButtons ?? {})) {
 			button.disabled = true
 		}
-		for (const stock of Object.values(this.game.playerTables[this.game.getPlayerId()]?.handStocks ?? {})) {
+		const stock = this.game.playerTables[this.game.getPlayerId()]?.handStock
+		if (stock) {
 			stock.onSelectionChange = undefined
 			stock.setSelectionMode('none')
 		}

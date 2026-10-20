@@ -1,13 +1,14 @@
-import { Deck, LineStock } from '../../bga-cards'
+import { Deck, HandStock } from '../../bga-cards'
 import { BgaCards } from './libs'
+// import { ResponsiveHandStock } from './cards/responsive-hand-stock'
 import { SanCard, SanGame, SanPlayer } from './types'
-import { CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE, CARD_TYPE_VIRUS } from './constants'
+import { CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE, CARD_TYPE_VIRUS, getCardTypeName } from './constants'
 
 /**
  * Player table.
  */
 export class PlayerTable {
-	public readonly handStocks: Record<number, LineStock<SanCard>> = {}
+	public handStock?: HandStock<SanCard>
 	public readonly playAllButtons: Record<number, HTMLButtonElement> = {}
 	public playerDeckElement?: HTMLDivElement
 	public playerDeck?: Deck<SanCard>
@@ -40,7 +41,6 @@ export class PlayerTable {
 
 		container.insertAdjacentHTML('beforeend', `
 			<div class="hand-pile player-draw-pile">
-				<span class="play-all" style="visibility: hidden" aria-hidden="true"></span>
 				<div class="player-deck-zone cst-block">
 					<div class="zone-title">${_('Deck')}</div>
 					<div id="player-draw-deck-${player.id}" class="player-draw-deck"></div>
@@ -73,47 +73,42 @@ export class PlayerTable {
 		})
 		this.game.setTooltip(this.playerDeckElement.id, _('Remaining cards in deck'))
 
-		for (const typeArg of [CARD_TYPE_VIRUS,CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE]) {
-			const pile = document.createElement('div')
-			pile.className = 'hand-pile'
-			container.appendChild(pile)
+		const colorOrder = [CARD_TYPE_VIRUS, CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE]
+		const handArea = document.createElement('div')
+		handArea.className = 'hand-area'
+		container.appendChild(handArea)
+		const handElement = document.createElement('div')
+		handElement.id = `${container.id}-cards`
+		handArea.appendChild(handElement)
+		// Use ResponsiveHandStock instead of BgaCards.HandStock to restore the breakpoint settings.
+		this.handStock = new BgaCards.HandStock<SanCard>(this.game.cardsManager, handElement, {
+			sort: (a, b) => colorOrder.indexOf(Number(a.type_arg)) - colorOrder.indexOf(Number(b.type_arg)) || Number(a.type) - Number(b.type) || a.id - b.id,
+			cardOverlap: 44
+		})
+		this.handStock.setSelectionMode('none')
+		void this.handStock.addCards(cards)
+
+		const playAllRow = document.createElement('div')
+		playAllRow.className = 'hand-play-all'
+		handArea.appendChild(playAllRow)
+		for (const typeArg of colorOrder) {
 			if (typeArg !== CARD_TYPE_HARDWARE) {
 				const button = document.createElement('button')
 				button.type = 'button'
 				button.className = 'play-all'
-				button.title = _('Play all simple cards, others will be ignored')
+				button.dataset.cardType = String(typeArg)
+				button.title = typeArg === CARD_TYPE_VIRUS
+					? _('Play all virus cards')
+					: this.game.bga.gameui.format_string(_('Play all simple ${type} cards, others will be ignored'), { type: getCardTypeName(typeArg) })
 				button.disabled = true
 				button.addEventListener('click', () => this.game.takeAction('actPlayAll', { typeArg }))
-				pile.appendChild(button)
+				playAllRow.appendChild(button)
 				this.playAllButtons[typeArg] = button
-			} else {
-				const spacer = document.createElement('span')
-				spacer.className = 'play-all'
-				spacer.style.visibility = 'hidden'
-				spacer.setAttribute('aria-hidden', 'true')
-				pile.appendChild(spacer)
-			}
-			const element = document.createElement('div')
-			element.id = `${container.id}-type-${typeArg}`
-			pile.appendChild(element)
-			const stock = new BgaCards.LineStock<SanCard>(this.game.cardsManager, element, {
-				direction: 'column',
-				wrap: 'nowrap',
-				center: false
-			})
-			this.handStocks[typeArg] = stock
-			stock.setSelectionMode('multiple')
-			stock.addCards(cards.filter((card) => Number(card.type_arg) === typeArg))
-			stock.onSelectionChange = (selection, lastChange) => {
-				if (lastChange && selection.some((card) => card.id === lastChange.id)) {
-					this.game.takeAction('actPlayCard', { cardId: lastChange.id, choice: 0 })
-				}
 			}
 		}
 
 		container.insertAdjacentHTML('beforeend', `
 			<div class="hand-pile player-discard-pile">
-				<span class="play-all" style="visibility: hidden" aria-hidden="true"></span>
 				<div class="player-discard-zone cst-block">
 					<div class="zone-title">${_('Discard')}</div>
 					<div id="player-discard-${player.id}" class="player-discard"></div>

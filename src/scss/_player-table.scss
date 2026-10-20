@@ -1,10 +1,34 @@
 @use 'punches';
 
+@media (hover: hover) {
+	.card-stock.hand-stock > .bga-cards_card:hover > .bga-cards_card-sides > .front {
+		transform: translateY(calc(var(--bga-cards_card-height) / -5));
+	}
+}
+
 .cstm-player-hand {
 	display: flex;
 	align-items: flex-start;
 	gap: 16px;
 	margin-inline: auto;
+	flex: 1;
+	min-width: 0;
+
+	.hand-area {
+		flex: 1;
+		min-width: 0;
+		display: flex;
+		flex-direction: column;
+		gap: 12px;
+	}
+
+	.hand-play-all {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		gap: 16px;
+		min-height: 44px;
+	}
 
 	.hand-pile {
 		display: flex;
@@ -15,13 +39,19 @@
 
 	.play-all {
 		appearance: none;
-		background: none;
-		border: 0;
-		box-shadow: none;
+		background: rgba(255, 255, 255, 0.85);
+		border: 2px solid currentColor;
+		border-radius: 8px;
+		box-shadow: 0 2px 4px #0005;
+		box-sizing: border-box;
 		color: rgba(0, 0, 0, 0.5);
 
 		cursor: pointer;
 		margin: 0;
+		padding: 0;
+		width: 44px;
+		height: 44px;
+		flex-shrink: 0;
 		font-size: 0.7em;
 		display: inline-flex;
 		align-items: center;
@@ -35,13 +65,44 @@
 			transition:
 				transform 150ms ease,
 				filter 150ms ease;
-			font-size: 24px;
-			line-height: 24px;
+			font-size: 36px;
+			line-height: 36px;
+			text-shadow: 0 1px 2px #000b, 0 0 2px #fff;
 		}
 
 		&:enabled:hover::before,
 		&:enabled:focus-visible::before {
-			color: white;
+			filter: brightness(1.3) drop-shadow(0 0 3px currentColor);
+		}
+
+		@each $type, $color in (1: #e3b632, 2: #65a5d2, 3: #bd4147, 5: #903639) {
+			&[data-card-type='#{$type}'] {
+				color: $color;
+			}
+		}
+
+		&[data-card-type='5'] {
+			position: relative;
+			overflow: hidden;
+
+			&::before {
+				position: relative;
+				z-index: 1;
+				color: white;
+				text-shadow: 0 1px 3px #000, 0 0 2px #000;
+			}
+
+			&::after {
+				content: '';
+				position: absolute;
+				inset: 0;
+				background-image: url('img/cards.webp');
+				// One 60px chip square at (44, 299), scaled to the 40px button interior.
+				background-size: 4333.333333% auto;
+				background-position: -31.533333px -202.333333px;
+				background-repeat: no-repeat;
+				pointer-events: none;
+			}
 		}
 
 		@media (prefers-reduced-motion: reduce) {
@@ -93,6 +154,8 @@
 
 .player-table {
 	display: flex;
+	min-width: 0;
+	width: 100%;
 	margin-top: 15px;
 }
 

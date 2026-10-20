@@ -10,7 +10,8 @@ export class PlayerDecisions {
 	) {}
 
 	onEnteringState(args: PlayerDecisionArgs, isCurrentPlayerActive: boolean) {
-		for (const stock of Object.values(this.game.playerTables[this.game.getPlayerId()]?.handStocks ?? {})) {
+		const stock = this.game.playerTables[this.game.getPlayerId()]?.handStock
+		if (stock) {
 			stock.onSelectionChange = undefined
 			stock.setSelectionMode('none')
 		}
