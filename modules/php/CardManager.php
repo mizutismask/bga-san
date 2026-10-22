@@ -442,10 +442,8 @@ class CardManager extends DeckManager {
             throw new \Bga\GameFramework\UserException(clienttranslate('You can only corrupt 2 cards per slot'));
         }
         $this->moveCardToLocation($card, $this->game->getPlayerLocation(Constants::MATERIAL_LOCATION_PLAYER_CORRUPTION, $playerId), $slot * 10 + $position, true, $playerId);
-        $riverRefilled = true;
         if (!$fromHand) {
             $this->game->corruptionCounter->inc($playerId, -3);
-            $riverRefilled = $this->refillRiver();
         }
         $corruptedCount = $this->countCardsInLocation(
             $this->game->getPlayerLocation(Constants::MATERIAL_LOCATION_PLAYER_CORRUPTION, $playerId)
@@ -463,8 +461,8 @@ class CardManager extends DeckManager {
             ], immediateWinnerId: $playerId);
             return true;
         }
-        // River exhaustion must also end the turn when corruption triggered the refill.
-        return !$riverRefilled;
+        // Direct victory takes priority over exhausting the river during a refill.
+        return !$fromHand && !$this->refillRiver();
     }
 
     public function getCorruptedCardsOnSlot(int $slot, int $playerId): array {

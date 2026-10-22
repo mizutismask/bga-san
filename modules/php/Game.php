@@ -380,6 +380,10 @@ class Game extends \Bga\GameFramework\Table {
     }
 
     public function announceEndCondition(int $winningType, string $message, array $args = [], ?int $immediateWinnerId = null): void {
+        $existingType = $this->globals->get('winningType');
+        if ($winningType === Constants::WINNING_TYPE_RIVER_EXHAUSTION && $existingType !== null && $existingType !== Constants::WINNING_TYPE_RIVER_EXHAUSTION) {
+            return;
+        }
         $this->globals->set('winningType', $winningType);
         $this->globals->set('immediateWinnerId', $immediateWinnerId);
         $endCondition = ['type' => 'WIN', 'message' => $message, 'args' => $args];
