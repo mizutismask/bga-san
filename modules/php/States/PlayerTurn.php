@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Bga\Games\San\States;
 
-use Bga\GameFramework\Actions\CheckAction;
+use Bga\GameFramework\Actions\Types\IntArrayParam;
 use Bga\GameFramework\Actions\Types\IntParam;
 use Bga\GameFramework\StateType;
 use Bga\GameFramework\States\GameState;
@@ -15,6 +15,13 @@ use Bga\Games\San\SanCard;
 use Constants;
 
 class PlayerTurn extends GameState {
+    private const SELECTED_CARDS = 'selectedHandCards';
+    private const PENDING_CARDS = 'pendingSelectedCards';
+    private const RESTRICTED_CARD_TYPES = [
+        Constants::CARD_TYPE_PROPAGANDA,
+        Constants::CARD_TYPE_HACKING,
+        Constants::CARD_TYPE_CORRUPTION,
+    ];
 
     function __construct(protected Game $game) {
         parent::__construct(
@@ -29,7 +36,7 @@ class PlayerTurn extends GameState {
     function onEnteringState(int $activePlayerId, array $args) {
         $pending = $this->game->globals->get(Constants::GLB_CARD_TO_AUTO_PLAY);
         if ($pending === null) {
-            return;
+            return $this->playPendingSelection($activePlayerId);
         }
         $this->game->globals->delete(Constants::GLB_CARD_TO_AUTO_PLAY);
         $nextState = $this->actPlayCard($pending['cardId'], $pending['choice'], $activePlayerId, [
@@ -41,40 +48,129 @@ class PlayerTurn extends GameState {
         return $nextState;
     }
 
-    /**
-     * Game state arguments, example content.
-     *
-     * This method returns some additional information that is very specific to the `PlayerTurn` game state.
-     */
     public function getArgs(int $activePlayerId): array {
-        // Get some values from the current game situation from the database.
         $hasPlayed = !empty($this->game->cardManager->getPlayedCards($activePlayerId));
+        $selected = $this->getSelectedCards($activePlayerId);
+        $bulkPlayableCards = array_filter(
+            $this->getPossibleCards($activePlayerId),
+            fn($card) => !$card->chooseOne && $card->type_arg !== Constants::CARD_TYPE_HARDWARE
+        );
         return [
-            "canPass" => $hasPlayed,
-            "propagandaCost" => $this->game->getPropagandaCost($activePlayerId),
-            "canResetTurn" => $hasPlayed,
-            "selectableHandCards" => $this->getPossibleCards($activePlayerId),
+            'canPass' => $hasPlayed && !$selected,
+            'propagandaCost' => $this->game->getPropagandaCost($activePlayerId),
+            'canResetTurn' => $hasPlayed || !empty($selected),
+            'selectableHandCards' => $this->getPossibleCards($activePlayerId, $selected),
+            'selectedCards' => $selected,
+            'selectionCounters' => $this->game->cardManager->getCounterTotals($activePlayerId, $selected),
+            'canPlaySelected' => !empty($selected) && !array_filter($selected, fn($card) => $card->chooseOne && !$card->choice),
+            'playAllTypes' => array_values(array_unique(array_column($bulkPlayableCards, 'type_arg'))),
         ];
     }
 
+    private function getSelectedCards(int $playerId): array {
+        $choices = $this->game->globals->get(self::SELECTED_CARDS, []);
+        if (!$choices) {
+            return [];
+        }
+        $hand = array_column($this->game->cardManager->getPlayerHand($playerId), null, 'id');
+        $selected = [];
+        foreach ($choices as $id => $choice) {
+            if (isset($hand[$id])) {
+                $card = clone $hand[$id];
+                $card->choice = $choice;
+                $selected[] = $card;
+            }
+        }
+        return $selected;
+    }
+
     #[PossibleAction]
-    public function actPlayAll(#[IntParam(min: Constants::CARD_TYPE_CORRUPTION, max: Constants::CARD_TYPE_VIRUS)] int $typeArg, int $activePlayerId, array $args) {
+    public function actSelectCards(#[IntArrayParam] array $cardIds, #[IntArrayParam] array $choices, int $activePlayerId) {
+        if (count($cardIds) !== count($choices) || count(array_unique($cardIds)) !== count($cardIds)) {
+            throw new UserException(clienttranslate('Select cards to play'));
+        }
+        $hand = array_column($this->game->cardManager->getPlayerHand($activePlayerId), null, 'id');
+        $selected = [];
+        foreach ($cardIds as $index => $id) {
+            $card = isset($hand[$id]) ? clone $hand[$id] : null;
+            if ($card === null) {
+                throw new UserException(clienttranslate('You cannot play this card'));
+            }
+            $maxChoice = $card->chooseOne ? ($card->type_arg === Constants::CARD_TYPE_HARDWARE ? 3 : 2) : 0;
+            if ($choices[$index] < 0 || $choices[$index] > $maxChoice) {
+                throw new UserException(clienttranslate('You must choose which option to play'));
+            }
+            $card->choice = $choices[$index];
+            $selected[] = $card;
+        }
+        // If the all-types card is deselected, keep only a legal combination.
+        $possibleIds = array_column($this->getPossibleCards($activePlayerId, $selected), 'id');
+        $accepted = array_filter($selected, fn($card) => in_array($card->id, $possibleIds, true));
+        if ($accepted) {
+            $this->game->globals->set(self::SELECTED_CARDS, array_column($accepted, 'choice', 'id'));
+        } else {
+            $this->game->globals->delete(self::SELECTED_CARDS);
+        }
+        return PlayerTurn::class;
+    }
+
+    #[PossibleAction]
+    public function actPlaySelected(int $activePlayerId) {
+        $cards = $this->getSelectedCards($activePlayerId);
+        if (!$cards || array_filter($cards, fn($card) => $card->chooseOne && !$card->choice)) {
+            throw new UserException(clienttranslate('Select cards and choose their effects before playing'));
+        }
+        $pending = array_map(fn($card) => [
+            'cardId' => $card->id,
+            'choice' => $card->choice,
+            'unlock' => $card->specialEffect === Constants::SPECIAL_EFFECT_PLAY_ALL_CARD_TYPES,
+        ], $cards);
+        // Play the all-types card before the cards that depend on its effect.
+        usort($pending, fn($a, $b) => (int) $b['unlock'] <=> (int) $a['unlock']);
+        $this->game->globals->delete(self::SELECTED_CARDS);
+        $this->game->globals->set(self::PENDING_CARDS, $pending);
+        return $this->playPendingSelection($activePlayerId);
+    }
+
+    private function playPendingSelection(int $activePlayerId) {
+        $pending = $this->game->globals->get(self::PENDING_CARDS, []);
+        if (!$pending) {
+            return;
+        }
+        while ($pending) {
+            $next = array_shift($pending);
+            if ($pending) {
+                $this->game->globals->set(self::PENDING_CARDS, $pending);
+            } else {
+                $this->game->globals->delete(self::PENDING_CARDS);
+            }
+            // An intervening immediate effect may have removed another selected card.
+            $args = ['selectableHandCards' => $this->getPossibleCards($activePlayerId)];
+            if (!in_array($next['cardId'], array_column($args['selectableHandCards'], 'id'), true)) {
+                continue;
+            }
+            $nextState = $this->actPlayCard($next['cardId'], $next['choice'], $activePlayerId, $args);
+            if ($nextState !== PlayerTurn::class) {
+                return $nextState;
+            }
+        }
+        return PlayerTurn::class;
+    }
+
+    #[PossibleAction]
+    public function actPlayAll(#[IntParam(min: Constants::CARD_TYPE_CORRUPTION, max: Constants::CARD_TYPE_VIRUS)] int $typeArg, int $activePlayerId) {
         if ($typeArg === Constants::CARD_TYPE_HARDWARE) {
             throw new UserException(clienttranslate('You cannot play this type of card all at once'));
         }
-        $cards = array_filter(
-            $args['selectableHandCards'],
-            fn($card) =>
-            $card->type_arg === $typeArg && !$card->chooseOne && !$this->game->cardManager->hasImmediateAction($card)
-        );
-        if (empty($cards)) {
-            throw new UserException(clienttranslate('You cannot play this card'));
+        $cards = array_values(array_filter(
+            $this->getPossibleCards($activePlayerId),
+            fn($card) => $card->type_arg === $typeArg && !$card->chooseOne
+        ));
+        if (!$cards) {
+            throw new UserException(clienttranslate('You cannot play this type of card'));
         }
-        $cards = array_reverse($cards);//in the same order as the UI to make the animation smooth
-        foreach ($cards as $card) {
-            $this->actPlayCard($card->id, 0, $activePlayerId, $this->getArgs($activePlayerId));
-        }
-        return PlayerTurn::class;
+        $this->actSelectCards(array_column($cards, 'id'), array_fill(0, count($cards), 0), $activePlayerId);
+        return $this->actPlaySelected($activePlayerId);
     }
 
     #[PossibleAction]
@@ -97,21 +193,18 @@ class PlayerTurn extends GameState {
         if ($this->game->cardManager->hasImmediateAction($sanCard)) {
             $this->game->globals->set(Constants::GLB_CURRENT_CARD, $sanCard);
             if ($sanCard->destroyCards > 0) {
-                $this->game->globals->set(Constants::GLBL_REMAINING_DESTROYS, $card->destroyCards);
+                $this->game->globals->set(Constants::GLBL_REMAINING_DESTROYS, $sanCard->destroyCards);
             }
             return ImmediateAction::class;
         }
         return PlayerTurn::class;
     }
 
-    /**
-     * Player action, example content.
-     *
-     * In this scenario, each time a player pass, this method will be called. This method is called directly
-     * by the action trigger on the front side with `bgaPerformAction`.
-     */
     #[PossibleAction]
     public function actPass(int $activePlayerId) {
+        if ($this->getSelectedCards($activePlayerId)) {
+            throw new UserException(clienttranslate('Play or deselect your selected cards first'));
+        }
         $this->game->cardManager->revealPlayedCards($activePlayerId);
         $notificationArgs = [
             'player_name' => $this->game->getPlayerNameById($activePlayerId),
@@ -124,16 +217,11 @@ class PlayerTurn extends GameState {
         $this->game->notify->all('msg', clienttranslate('Summary of the turn: ${propagandaIcon}${propaganda}${hackingIcon}${hacking}${corruptionIcon}${corruption}${incomeIcon}${income}'), $notificationArgs);
         return PlayerDecisions::class;
 
-        /*  $end = $this->game->hasReachedEndOfGameRequirements();
-        if ($end) {
-            return CardShopping::class;
-        } else {
-            return NextPlayer::class;
-        }*/
     }
 
     #[PossibleAction]
     function actResetPlayerTurn(int $activePlayerId) {
+        $this->game->globals->delete(self::SELECTED_CARDS);
         $contexts = [];
         foreach ($this->game->contextManager->getAllContextLogs('playCard') as $context) {
             if ((int) $context['player'] === $activePlayerId && !$context['resolved']) {
@@ -196,6 +284,7 @@ class PlayerTurn extends GameState {
      * but use the $playerId passed in parameter and $this->game->getPlayerNameById($playerId) instead.
      */
     function zombie(int $playerId) {
+        $this->game->globals->delete(self::SELECTED_CARDS);
         //plays the cards type that will give the most symbols
         $args = $this->getArgs($playerId);
         $symbols = [
@@ -264,25 +353,19 @@ class PlayerTurn extends GameState {
         return $this->actPass($playerId);
     }
 
-    function getPossibleCards(int $activePlayerId) {
+    function getPossibleCards(int $activePlayerId, array $selected = []) {
         $hand = $this->game->cardManager->getPlayerHand($activePlayerId);
-        $playedCards = $this->game->cardManager->getPlayedCards($activePlayerId, true);
+        $playedCards = array_merge(array_values($this->game->cardManager->getPlayedCards($activePlayerId, true)), $selected);
         foreach ($playedCards as $card) {
             if ($card->specialEffect === Constants::SPECIAL_EFFECT_PLAY_ALL_CARD_TYPES) {
                 return $hand;
             }
         }
         $playedTypes = array_column($playedCards, 'type_arg');
-        //only one type is allowed from Hacking, Corruption or Propaganda. All other types are allowed
-        $restrictedTypes = [
-            Constants::CARD_TYPE_HACKING => true,
-            Constants::CARD_TYPE_CORRUPTION => true,
-            Constants::CARD_TYPE_PROPAGANDA => true,
-        ];
-
+        // Only one of Hacking, Corruption and Propaganda may be played in a turn.
         $playedRestrictedType = null;
         foreach ($playedTypes as $typeArg) {
-            if (isset($restrictedTypes[$typeArg])) {
+            if (in_array($typeArg, self::RESTRICTED_CARD_TYPES, true)) {
                 $playedRestrictedType = $typeArg;
                 break;
             }
@@ -294,7 +377,7 @@ class PlayerTurn extends GameState {
 
         return array_values(array_filter(
             $hand,
-            fn($card) => !isset($restrictedTypes[$card->type_arg]) || $card->type_arg === $playedRestrictedType
+            fn($card) => !in_array($card->type_arg, self::RESTRICTED_CARD_TYPES, true) || $card->type_arg === $playedRestrictedType
         ));
     }
 }

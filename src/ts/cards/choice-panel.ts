@@ -8,7 +8,7 @@ export class ChoicePanel {
 		this.closeCurrent?.()
 	}
 
-	open(card: SanCard, anchor: HTMLElement, play: (choice: number) => void) {
+	open(card: SanCard, anchor: HTMLElement, play: (choice: number) => void, onCancel?: () => void) {
 		this.close()
 		const panel = document.createElement('div')
 		panel.className = 'card-choice-panel'
@@ -42,6 +42,7 @@ export class ChoicePanel {
 				button.appendChild(symbol)
 			}
 			button.onclick = () => {
+				onCancel = undefined
 				this.close()
 				play(index + 1)
 			}
@@ -65,6 +66,8 @@ export class ChoicePanel {
 		}
 		position()
 		const outside = (event: PointerEvent) => {
+			// Card clicks and action buttons submit their own requests.
+			if (event.target instanceof Element && event.target.closest('.bgabutton, .bga-cards_card')) return
 			if (!panel.contains(event.target as Node)) this.close()
 		}
 		const escape = (event: KeyboardEvent) => {
@@ -82,6 +85,7 @@ export class ChoicePanel {
 			window.removeEventListener('scroll', position, true)
 			window.removeEventListener('resize', position)
 			this.closeCurrent = undefined
+			onCancel?.()
 		}
 		panel.querySelector('button')?.focus({ preventScroll: true })
 	}

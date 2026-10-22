@@ -1,133 +1,124 @@
 import { Game } from '../Game'
-import { log } from '../base-game'
-import { SanGamedatas, SanPlayer, PlayerTurnArgs } from '../types'
-import { Utils } from '../utils'
+import { SanCard, SanPlayer, PlayerTurnArgs } from '../types'
 import {
-	CARD_TYPE_VIRUS,
-	SPECIAL_EFFECT_NONE,
-	SPECIAL_EFFECT_PROPAGANDA_PER_PROPAGANDA_CARD,
-	SPECIAL_EFFECT_HACKING_PER_VIRUS_CARD,
-	SPECIAL_EFFECT_CORRUPTION_PER_CORRUPTION_CARD
+	CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING,
+	CARD_TYPE_VIRUS, SPECIAL_EFFECT_PLAY_FROM_DISCARD, getCardTypeName
 } from '../constants'
 
-/**
- * We create one State class per declared state on the PHP side, to handle all state specific code here.
- * onEnteringState, onLeavingState and onPlayerActivationChange are predefined names that will be called by the framework.
- * When executing code in this state, you can access the args using this.args
- */
 export class PlayerTurn {
-	constructor(
-		private game: Game,
-		private bga: Bga<SanPlayer, Gamedatas<SanPlayer>>
-	) {}
+	private active = false
 
-	/**
-	 * This method is called each time we are entering the game state. You can use this method to perform some user interface changes at this moment.
-	 */
+	constructor(private game: Game, private bga: Bga<SanPlayer, Gamedatas<SanPlayer>>) {}
+
 	onEnteringState(args: PlayerTurnArgs, isCurrentPlayerActive: boolean) {
+		this.active = isCurrentPlayerActive
 		this.game.updateProgressionCost(isCurrentPlayerActive ? args.propagandaCost : null)
-		for (const [typeArg, button] of Object.entries(
-			this.game.playerTables[this.game.getPlayerId()]?.playAllButtons ?? {}
-		)) {
-			button.disabled =
-				!isCurrentPlayerActive ||
-				!args.selectableHandCards.some(
-					(card) =>
-						Number(card.type_arg) === Number(typeArg) &&
-						!card.chooseOne &&
-						!card.draw &&
-						!card.destroyCards &&
-						[
-							SPECIAL_EFFECT_NONE,
-							SPECIAL_EFFECT_PROPAGANDA_PER_PROPAGANDA_CARD,
-							SPECIAL_EFFECT_HACKING_PER_VIRUS_CARD,
-							SPECIAL_EFFECT_CORRUPTION_PER_CORRUPTION_CARD
-						].includes(card.specialEffect)
-				)
+		if (!isCurrentPlayerActive) return
+		if (args.selectableHandCards.length === 0) {
+			this.bga.statusBar.setTitle(_('You have no more playable cards.'))
 		}
-		if (isCurrentPlayerActive) {
-			log('selectableHandCards', args.selectableHandCards)
-			if (args.selectableHandCards.length === 0) {
-				this.bga.statusBar.setTitle(_('${you} don’t have any card to play'))
-			}
-			const selectableCardIds = new Set(args.selectableHandCards.map((card) => card.id))
-			const stock = this.game.playerTables[this.game.getPlayerId()]?.handStock
-			if (stock) {
-				const selectableCards = stock.getCards().filter((card) => selectableCardIds.has(card.id))
-				stock.setSelectionMode(selectableCards.length > 0 ? 'single' : 'none', selectableCards)
-				stock.onSelectionChange = (selection, lastChange) => {
-					if (lastChange && selection.some((card) => card.id === lastChange.id)) {
-						this.game.playCardWithConfirmation(lastChange, 'actPlayCard', {
-							cardId: lastChange.id,
-							choice: 0
-						})
-						if (lastChange.chooseOne) stock.unselectCard(lastChange)
-					}
+
+		const stock = this.game.playerTables[this.game.getPlayerId()]?.handStock
+		if (!stock) return
+		this.game.setMainCounterValues(args.selectionCounters)
+		const selectedChoices = new Map(args.selectedCards.map(card => [card.id, card.choice ?? 0]))
+		stock.onSelectionChange = undefined
+		stock.setSelectionMode(args.selectableHandCards.length ? 'multiple' : 'none', args.selectableHandCards)
+		stock.unselectAll(true)
+		for (const card of stock.getCards()) {
+			card.choice = selectedChoices.get(card.id) ?? 0
+			this.showChoice(card, card.choice)
+			if (selectedChoices.has(card.id)) stock.selectCard(card, true)
+		}
+
+		const sendSelection = (cards = stock.getSelection()) => {
+			if (!this.active || !this.bga.actions.checkAction('actSelectCards', true)) return
+			return this.game.takeAction('actSelectCards', {
+				cardIds: cards.map(card => card.id).join(','),
+				choices: cards.map(card => card.choice ?? 0).join(',')
+			})
+		}
+		stock.onSelectionChange = () => sendSelection()
+
+		if (args.canPlaySelected) {
+			this.bga.statusBar.addActionButton(_('Play selected cards'), async () => {
+				if (args.selectedCards.some(card => card.specialEffect === SPECIAL_EFFECT_PLAY_FROM_DISCARD) && this.game.isDiscardEmpty()) {
+					const confirmed = await this.bga.dialogs.confirmation(
+						_('Your discard pile is empty, so this card cannot play a card from it. Play it anyway?')
+					)
+					if (!confirmed) return
 				}
-			}
+				return this.game.takeAction('actPlaySelected')
+			}, { id: 'buttonPlaySelected', color: 'primary' })
+		}
 
-			if (args.canPass) {
-				this.bga.statusBar.addActionButton(_('Validate my choices'), () => this.game.takeAction('actPass'), {
-					id: 'buttonPass',
-					color: 'primary',
-					confirm: () => {
-						const warnings: string[] = []
-						if (
-							this.game.propagandaCounters.get(this.game.getPlayerId())!.getValue() > 0 &&
-							this.game.propagandaCounters.get(this.game.getPlayerId())!.getValue() < args.propagandaCost
-						) {
-							warnings.push(_('You do not have enough propaganda to advance on the track.'))
-						}
-						if (args.selectableHandCards.some((card) => Number(card.type_arg) === CARD_TYPE_VIRUS)) {
-							warnings.push(_('You still have Virus cards in your hand.'))
-						}
-						return warnings.length > 0
-							? [...warnings, _('Validate your choices anyway?')].join(' ')
-							: undefined
-					}
-				})
-			}
-
+		const resourceIcons = { [CARD_TYPE_CORRUPTION]: 2, [CARD_TYPE_PROPAGANDA]: 4, [CARD_TYPE_HACKING]: 3 }
+		for (const typeArg of args.playAllTypes) {
+			const resourceIcon = resourceIcons[typeArg]
+			const cardTypeIcon = resourceIcon
+				? `<span class="game-symbol game-symbol-${resourceIcon}" aria-hidden="true"></span>`
+				: '<span class="virus-card-chip" aria-hidden="true"></span>'
+			const label = this.bga.gameui.format_string(_('Play all ${cardTypeIcon}'), { cardTypeIcon })
 			this.bga.statusBar.addActionButton(
-				_('Reset possible actions'),
-				() => this.game.takeAction('actResetPlayerTurn'),
+				`<span class="play-type-button-content">${label}</span>`,
+				() => this.game.takeAction('actPlayAll', { typeArg }),
 				{
-					id: 'buttonReset',
-					color: 'alert'
+					id: `buttonPlayType${typeArg}`,
+					color: 'secondary',
+					classes: 'play-type-button',
+					title: this.bga.gameui.format_string(_('Play all ${type} cards'), { type: getCardTypeName(typeArg) })
 				}
 			)
-
-			//this.game.board.grid.onSlotClick = (slotId: number | string) => this.game.onSquareClick(slotId)
-			/*this.game.playerTables[this.game.getPlayerId()].handStock!.onSelectionChange = (
-				selection: NationTile[],
-				lastChange: NationTile | null
-			) => {
-				this.game.handSelectionChange(selection, lastChange)
-			}*/
-		} else {
-			//this.game.playerTables[this.game.getPlayerId()].setHandSelectionMode('none', undefined)
 		}
-		this.toggleActionButtons(args, isCurrentPlayerActive)
+
+		if (args.canPass) {
+			this.bga.statusBar.addActionButton(_('Validate my choices'), () => this.game.takeAction('actPass'), {
+				id: 'buttonPass',
+				color: 'secondary',
+				confirm: () => {
+					const warnings: string[] = []
+					const propaganda = args.selectionCounters.propaganda
+					if (propaganda > 0 && propaganda < args.propagandaCost) {
+						warnings.push(_('You do not have enough propaganda to advance on the track.'))
+					}
+					if (args.selectableHandCards.some(card => Number(card.type_arg) === CARD_TYPE_VIRUS)) {
+						warnings.push(_('You still have Virus cards in your hand.'))
+					}
+					return warnings.length ? [...warnings, _('Validate your choices anyway?')].join(' ') : undefined
+				}
+			})
+		}
+		this.bga.statusBar.addActionButton(_('Reset possible actions'), () => this.game.takeAction('actResetPlayerTurn'), {
+			id: 'buttonReset', color: 'alert', disabled: !args.canResetTurn
+		})
+
+		const pending = stock.getSelection().find(card => card.chooseOne && !card.choice)
+		const anchor = pending && this.game.cardsManager.getCardElement(pending)
+		if (pending && anchor) {
+			this.game.choicePanel.open(pending, anchor, choice => {
+				pending.choice = choice
+				void sendSelection()
+			}, () => { void sendSelection(stock.getSelection().filter(card => card.id !== pending.id)) })
+		}
 	}
 
-	private toggleActionButtons(args: PlayerTurnArgs, isCurrentPlayerActive: boolean) {
-		document.getElementById('buttonPass')?.classList.toggle('disabled', !args.canPass)
-		document.getElementById('buttonCancel')?.classList.toggle('disabled', !args.canCancel)
-		document.getElementById('buttonReset')?.classList.toggle('disabled', !args.canResetTurn)
+	private showChoice(card: SanCard, choice: number) {
+		const element = this.game.cardsManager.getCardElement(card)?.querySelector('.front > .card-choices')
+		element?.classList.toggle('has-selected-choice', choice > 0)
+		element?.querySelectorAll<HTMLElement>('.card-choice').forEach((zone, index) => {
+			zone.classList.toggle('selected-choice', index + 1 === choice)
+			zone.setAttribute('aria-pressed', String(index + 1 === choice))
+		})
 	}
 
-	/**
-	 * This method is called each time we are leaving the game state. You can use this method to perform some user interface changes at this moment.
-	 */
-	onLeavingState(args: PlayerTurnArgs, isCurrentPlayerActive: boolean) {
+	onLeavingState() {
+		this.active = false
 		this.game.choicePanel.close()
-		for (const button of Object.values(this.game.playerTables[this.game.getPlayerId()]?.playAllButtons ?? {})) {
-			button.disabled = true
-		}
 		const stock = this.game.playerTables[this.game.getPlayerId()]?.handStock
 		if (stock) {
 			stock.onSelectionChange = undefined
 			stock.setSelectionMode('none')
+			stock.getCards().forEach(card => this.showChoice(card, 0))
 		}
 	}
 }

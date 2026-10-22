@@ -108,15 +108,22 @@ interface PlayerDecisionArgs {
 	canHack: boolean
 }
 
+type ResourceCounters = {
+	propaganda: number
+	hacking: number
+	corruption: number
+	income: number
+}
+
 interface PlayerTurnArgs {
+	selectedCards: SanCard[]
+	selectionCounters: ResourceCounters
+	canPlaySelected: boolean
+	playAllTypes: number[]
 	propagandaCost: number
 	canResetTurn: boolean
-	canCancel: boolean
 	canPass: boolean
 	selectableHandCards: SanCard[]
-	canUseHammer: Boolean
-	canUseFairy: Boolean
-	ghostBlockedSquareIds: number[]
 }
 
 interface NotifPointsArgs {

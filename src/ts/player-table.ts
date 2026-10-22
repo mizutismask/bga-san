@@ -2,14 +2,13 @@ import { Deck, HandStock } from '../../bga-cards'
 import { BgaCards } from './libs'
 // import { ResponsiveHandStock } from './cards/responsive-hand-stock'
 import { SanCard, SanGame, SanPlayer } from './types'
-import { CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE, CARD_TYPE_VIRUS, getCardTypeName } from './constants'
+import { CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE, CARD_TYPE_VIRUS } from './constants'
 
 /**
  * Player table.
  */
 export class PlayerTable {
 	public handStock?: HandStock<SanCard>
-	public readonly playAllButtons: Record<number, HTMLButtonElement> = {}
 	public playerDeckElement?: HTMLDivElement
 	public playerDeck?: Deck<SanCard>
 	public playerDiscardElement?: HTMLDivElement
@@ -87,25 +86,6 @@ export class PlayerTable {
 		})
 		this.handStock.setSelectionMode('none')
 		void this.handStock.addCards(cards)
-
-		const playAllRow = document.createElement('div')
-		playAllRow.className = 'hand-play-all'
-		handArea.appendChild(playAllRow)
-		for (const typeArg of colorOrder) {
-			if (typeArg !== CARD_TYPE_HARDWARE) {
-				const button = document.createElement('button')
-				button.type = 'button'
-				button.className = 'play-all'
-				button.dataset.cardType = String(typeArg)
-				button.title = typeArg === CARD_TYPE_VIRUS
-					? _('Play all virus cards')
-					: this.game.bga.gameui.format_string(_('Play all simple ${type} cards, others will be ignored'), { type: getCardTypeName(typeArg) })
-				button.disabled = true
-				button.addEventListener('click', () => this.game.takeAction('actPlayAll', { typeArg }))
-				playAllRow.appendChild(button)
-				this.playAllButtons[typeArg] = button
-			}
-		}
 
 		container.insertAdjacentHTML('beforeend', `
 			<div class="hand-pile player-discard-pile">

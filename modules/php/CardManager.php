@@ -173,7 +173,15 @@ class CardManager extends DeckManager {
     }
 
     public function recalculateCounters(int $playerId): void {
-        $cards = $this->getPlayedCards($playerId, true);
+        foreach ($this->getCounterTotals($playerId) as $name => $value) {
+            $this->game->{$name . 'Counter'}->set($playerId, $value);
+        }
+        $this->game->globals->set(Constants::GLBL_REMAINING_DESTROYS, 0);
+    }
+
+    /** Calculate totals without playing selected cards or modifying the committed counters. */
+    public function getCounterTotals(int $playerId, array $selectedCards = []): array {
+        $cards = array_merge(array_values($this->getPlayedCards($playerId, true)), $selectedCards);
         $typeCounts = array_count_values(array_column($cards, 'type_arg'));
         $recordedActions = [];
         foreach ($this->game->contextManager->getAllContextLogs('playCard') as $context) {
@@ -181,13 +189,19 @@ class CardManager extends DeckManager {
                 $recordedActions[(int) $context['param1']] ??= json_decode($context['param3'], true, 512, JSON_THROW_ON_ERROR);
             }
         }
+        foreach ($selectedCards as $card) {
+            if ($card->chooseOne) {
+                $recordedActions[$card->id] = $card->choice
+                    ? array_map(fn($action) => [$action, 1], $this->getChoiceActions($card, $card->choice))
+                    : [];
+            }
+        }
 
-        $counters = [
-            Constants::CARD_TYPE_PROPAGANDA => $this->game->propagandaCounter,
-            Constants::CARD_TYPE_HACKING => $this->game->hackingCounter,
-            Constants::CARD_TYPE_CORRUPTION => $this->game->corruptionCounter,
+        $totals = [
+            Constants::CARD_TYPE_PROPAGANDA => 0,
+            Constants::CARD_TYPE_HACKING => 0,
+            Constants::CARD_TYPE_CORRUPTION => 0,
         ];
-        $totals = array_fill_keys(array_keys($counters), 0);
         $income = 0;
         foreach ($cards as $card) {
             $actions = $recordedActions[$card->id] ?? [
@@ -197,7 +211,7 @@ class CardManager extends DeckManager {
             ];
             $perCardCounter = $this->getPerCardCounter($card);
             foreach ($actions as [$action, $amount]) {
-                if (isset($counters[$action]) && $action !== $perCardCounter) {
+                if (isset($totals[$action]) && $action !== $perCardCounter) {
                     $totals[$action] += $amount;
                 }
             }
@@ -207,12 +221,12 @@ class CardManager extends DeckManager {
             $income += $card->income;
         }
 
-        foreach ($counters as $action => $counter) {
-            $counter->set($playerId, $totals[$action]);
-        }
-        $this->game->incomeCounter->set($playerId, $income);
-        //todo also recalculate remaining destroys, maybe
-        $this->game->globals->set(Constants::GLBL_REMAINING_DESTROYS, 0);
+        return [
+            'propaganda' => $totals[Constants::CARD_TYPE_PROPAGANDA],
+            'hacking' => $totals[Constants::CARD_TYPE_HACKING],
+            'corruption' => $totals[Constants::CARD_TYPE_CORRUPTION],
+            'income' => $income,
+        ];
     }
 
     private function getChoiceActions(SanCard $card, int $choice) {

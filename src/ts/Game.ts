@@ -5,7 +5,7 @@ import { GameFeatureConfig } from './gamefeatureconfig'
 import { PlayerTable } from './player-table'
 import { VirusZone } from './virus-zone'
 import { CardStock, Deck, LineStock, SlotStock } from '../../bga-cards'
-import { SanCard, SanGamedatas, SanPlayer, NotifMaterialMove, NotifImportantMessageArgs } from './types'
+import { SanCard, SanGamedatas, SanPlayer, ResourceCounters, NotifMaterialMove, NotifImportantMessageArgs } from './types'
 import { CardsManager } from './cards/cards'
 import { ChoicePanel } from './cards/choice-panel'
 import { generateSlotsIds } from './stock-utils'
@@ -25,7 +25,7 @@ export class Game extends BaseGame {
 	private corruptionStocks = new Map<string, CardStock<SanCard>>()
 	public propagandaCounters = new Map<number, Counter>()
 	private discardCounters = new Map<number, Counter>()
-
+	private mainCounters = new Map<keyof ResourceCounters, Counter>()
 	private displayedTooltip: any //dijit.Tooltip
 
 	constructor(bga: Bga<SanPlayer, Gamedatas<SanPlayer>>) {
@@ -67,7 +67,7 @@ export class Game extends BaseGame {
 		this.choicePanel.close()
 		if (
 			card.specialEffect === SPECIAL_EFFECT_PLAY_FROM_DISCARD &&
-			this.discardCounters.get(this.getPlayerId())?.getValue() === 0
+			this.isDiscardEmpty()
 		) {
 			const confirmed = await this.bga.dialogs.confirmation(
 				_('Your discard pile is empty, so this card cannot play a card from it. Play it anyway?')
@@ -365,7 +365,7 @@ export class Game extends BaseGame {
 			{ name: 'hacking', icon: 3, label: getCardTypeName(CARD_TYPE_HACKING) },
 			{ name: 'corruption', icon: 2, label: getCardTypeName(CARD_TYPE_CORRUPTION) },
 			{ name: 'income', icon: 14, label: _('Income') },
-		]
+		] as const
 		const zone = document.getElementById(`player-resources-${player.id}`)!
 		zone.innerHTML = counters.map(({ name, icon }) => `
 			<div id="${name}-counter-${player.id}-wrapper" class="counter ${name}-counter">
@@ -382,6 +382,7 @@ export class Game extends BaseGame {
 			})
 			this.setTooltip(`${name}-counter-${player.id}-wrapper`, label)
 			if (name === 'propaganda') this.propagandaCounters.set(playerId, counter)
+			this.mainCounters.set(name, counter)
 		})
 	}
 
@@ -618,6 +619,14 @@ export class Game extends BaseGame {
 
 	public isRealTime() {
 		return this.gameui.bRealtime
+	}
+
+	public isDiscardEmpty() {
+		return this.discardCounters.get(this.getPlayerId())?.getValue() === 0
+	}
+
+	public setMainCounterValues(values: ResourceCounters) {
+		this.mainCounters.forEach((counter, name) => counter.setValue(values[name]))
 	}
 
 	public closeCurrentTooltip() {

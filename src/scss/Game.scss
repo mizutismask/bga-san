@@ -312,6 +312,41 @@ svg {
 	width: auto;
 }
 
+.play-type-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 3px 8px;
+
+	.play-type-button-content {
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 0;
+		vertical-align: middle;
+
+		&:has(.virus-card-chip) {
+			gap: 6px;
+		}
+	}
+
+	.game-symbol {
+		width: 24px;
+		height: 23.625px;
+	}
+
+	.virus-card-chip {
+		display: inline-block;
+		vertical-align: middle;
+		flex-shrink: 0;
+		width: 24px;
+		height: 24px;
+		// Crop one chip from the virus card sprite at the icon's display size.
+		background: url('img/cards.webp') no-repeat -18.42px -119.8px;
+		background-size: 4333.333333% auto;
+	}
+}
+
 .zone-title {
 	color: #965e17;
 	font-size: large;
@@ -742,7 +777,7 @@ svg {
 }
 
 html:not([data-theme='dark'])
-	.game-symbol:not(.game-symbol-14):not(.log-resource-icon):not(.player-board .counter .game-symbol):not(.player-resources .game-symbol):not(.card-choice-panel .game-symbol) {
+	.game-symbol:not(.game-symbol-14):not(.log-resource-icon):not(.player-board .counter .game-symbol):not(.player-resources .game-symbol):not(.card-choice-panel .game-symbol):not(.play-type-button .game-symbol) {
 	filter: brightness(0.2);
 }
 
@@ -750,6 +785,7 @@ html:not([data-theme='dark'])
 	.player-board .counter .game-symbol-#{$icon},
 	.player-resources .game-symbol-#{$icon},
 	.card-choice-panel .game-symbol-#{$icon},
+	.play-type-button .game-symbol-#{$icon},
 	.log-resource-icon.game-symbol-#{$icon} {
 		background-image: none;
 		position: relative;

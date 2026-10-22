@@ -4,6 +4,7 @@
 	"description": "",
 	"main": "modules/js/Game.js",
 	"scripts": {
+		"test:selection": "node --test tests/card-selection.test.cjs && php -d xdebug.mode=off tests/player-turn-selection.php",
 		"build:ts": "rollup -c",
 		"build:scss": "sass --no-source-map src/scss/Game.scss san.css",
 		"watch:ts": "rollup -c -w",
