@@ -58,9 +58,7 @@ export class ImmediateAction {
 		if (discardCards.length) {
 			this.bga.statusBar.setTitle(_('${you} can play a card from your discard pile'))
 			if (!this.discardStock) {
-				document
-					.getElementById('custom-game-area')!
-					.insertAdjacentHTML('afterbegin', '<div id="immediate-discard-cards"></div>')
+				this.bga.gameArea.getElement().insertAdjacentHTML('afterbegin', '<div id="immediate-discard-cards"></div>')
 				const container = document.getElementById('immediate-discard-cards')!
 				this.discardStock = new BgaCards.LineStock<SanCard>(this.game.cardsManager, container)
 			}
