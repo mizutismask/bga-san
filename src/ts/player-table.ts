@@ -44,7 +44,6 @@ export class PlayerTable {
 					<div class="zone-title">${_('Deck')}</div>
 					<div id="player-draw-deck-${player.id}" class="player-draw-deck"></div>
 				</div>
-				<div id="player-resources-${player.id}" class="player-resources cst-block"></div>
 			</div>
 		`)
 		this.playerDeckElement = document.getElementById(`player-draw-deck-${player.id}`) as HTMLDivElement
@@ -79,6 +78,7 @@ export class PlayerTable {
 		const handElement = document.createElement('div')
 		handElement.id = `${container.id}-cards`
 		handArea.appendChild(handElement)
+		handArea.insertAdjacentHTML('beforeend', `<div id="player-resources-${player.id}" class="player-resources cst-block"></div>`)
 		// Use ResponsiveHandStock instead of BgaCards.HandStock to restore the breakpoint settings.
 		this.handStock = new BgaCards.HandStock<SanCard>(this.game.cardsManager, handElement, {
 			sort: (a, b) => colorOrder.indexOf(Number(a.type_arg)) - colorOrder.indexOf(Number(b.type_arg)) || Number(a.type) - Number(b.type) || a.id - b.id,

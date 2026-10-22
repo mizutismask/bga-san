@@ -13,7 +13,7 @@
 		min-width: 0;
 		display: flex;
 		flex-direction: column;
-		gap: 12px;
+		gap: 0;
 	}
 
 	.hand-pile {
@@ -30,8 +30,7 @@
 		align-self: center;
 		width: min-content;
 		box-sizing: border-box;
-		margin-top: 5px;
-		margin-right: 5px;
+		margin: -80px 0 0;
 		padding: 1px 8px 1px 1px;
 		background: rgb(255 255 255 / 69%);
 
