@@ -17,7 +17,8 @@ $CARD_RATIO: list.slash($BASE_CARD_WIDTH, $BASE_CARD_HEIGHT);
 html #custom-game-area .cstm-player-hand {
 		.hand-pile.player-draw-pile,
 		.hand-pile.player-discard-pile {
-			width: calc($CARD_WIDTH * 0.5);
+			// Include the zone's horizontal padding so the discard stays inside the row.
+			width: calc($CARD_WIDTH * 0.5 + 40px);
 		}
 
 		.player-draw-deck,
