@@ -15,21 +15,21 @@ $CARD_HEIGHT: calc(#{$BASE_CARD_HEIGHT}px * $cardSizeModifier);
 $CARD_RATIO: list.slash($BASE_CARD_WIDTH, $BASE_CARD_HEIGHT);
 
 html #custom-game-area .cstm-player-hand {
-		.hand-pile.player-draw-pile,
-		.hand-pile.player-discard-pile {
-			// Include the zone's horizontal padding so the discard stays inside the row.
-			width: calc($CARD_WIDTH * 0.5 + 40px);
-		}
+	.hand-pile.player-draw-pile,
+	.hand-pile.player-discard-pile {
+		// Include the zone's horizontal padding so the discard stays inside the row.
+		width: calc($CARD_WIDTH * 0.5 + 40px);
+	}
 
-		.player-draw-deck,
-		.player-discard {
-			zoom: 0.5;
+	.player-draw-deck,
+	.player-discard {
+		zoom: 0.5;
 
-			[id^='player-draw-deck-counter-'],
-			[id^='player-discard-counter-'] {
-				zoom: 2;
-			}
+		[id^='player-draw-deck-counter-'],
+		[id^='player-discard-counter-'] {
+			zoom: 2;
 		}
+	}
 }
 
 @mixin card-border {
@@ -74,7 +74,8 @@ html {
 			display: flex;
 			align-items: center;
 			justify-content: center;
-			background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 3Q0 0 2.6 1.5L21.4 12.5Q24 14 21.4 15.5L2.6 26.5Q0 28 0 25Z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+			background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 3Q0 0 2.6 1.5L21.4 12.5Q24 14 21.4 15.5L2.6 26.5Q0 28 0 25Z'/%3E%3C/svg%3E")
+				center / 100% 100% no-repeat;
 			color: #559dcc;
 			font-size: 13px;
 			font-weight: bold;
@@ -299,7 +300,6 @@ html {
 			width: $CARD_WIDTH;
 			flex-shrink: 0;
 		}
-
 	}
 }
 
@@ -485,14 +485,14 @@ svg {
 			border: 2px solid #fff;
 			border-radius: 3px;
 			outline: 2px solid #111;
-			background: rgba(255, 255, 255, .25);
+			background: rgba(255, 255, 255, 0.25);
 		}
 	}
 
 	.copied-card-preview {
 		position: absolute;
 		inset: 0;
-		transform: scale(.75);
+		transform: scale(0.75);
 		border-radius: 3px;
 		box-shadow: 0 0 4px 2px #111;
 		pointer-events: none;
@@ -785,8 +785,18 @@ svg {
 }
 
 html:not([data-theme='dark'])
-	.game-symbol:not(.game-symbol-14):not(.log-resource-icon):not(.player-board .counter .game-symbol):not(.player-resources .game-symbol):not(.card-choice-panel .game-symbol):not(.play-type-button .game-symbol) {
+	.game-symbol:not(.game-symbol-14):not(.log-resource-icon):not(.player-board .counter .game-symbol):not(
+		.player-resources .game-symbol
+	):not(.card-choice-panel .game-symbol):not(.play-type-button .game-symbol) {
 	filter: brightness(0.2);
+}
+
+html[data-theme='dark'] {
+	.player-resources {
+		.counter {
+			color: rgba(0, 0, 0, 0.85);
+		}
+	}
 }
 
 @each $icon, $color in (2: #e3b632, 3: #bd4147, 4: #65a5d2) {
@@ -858,7 +868,7 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 			flex-direction: row;
 			align-items: flex-start;
 			justify-content: flex-start;
-			zoom: .7;
+			zoom: 0.7;
 		}
 
 		#main-zones {
