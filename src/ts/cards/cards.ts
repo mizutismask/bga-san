@@ -149,9 +149,13 @@ export class CardsManager extends CardsManagerBase<SanCard> {
 				contentProvider: (card: SanCard) => card.copiedCard ? this.getDesc(card.copiedCard) : ''
 			},
 			{
+				title: "",
+				contentProvider: (card: SanCard) => this.game.bga.gameui.format_string_recursive(_('Cost: ${amount}'), { amount: card.cost })
+			},
+			{
 				title: '',
 				contentProvider: (card: SanCard) => card.income > 0
-					? this.game.bga.gameui.format_string_recursive(_('+${amount} Income'), { amount: card.income })
+					? '<br>' + this.game.bga.gameui.format_string_recursive(_('Income: +${amount}'), { amount: card.income })
 					: ''
 			}
 		]

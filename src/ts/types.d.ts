@@ -28,6 +28,7 @@ interface SanCard extends Card {
 	destroyCards: number
 	specialEffect: number
 	virusSpaces: number
+	cost: number
 }
 interface NationTile extends Card {}
 
