@@ -72,7 +72,7 @@ export class PlayerTurn {
 		}
 
 		if (args.canPass) {
-			this.bga.statusBar.addActionButton(_('Confirm'), () => this.game.takeAction('actPass'), {
+			this.bga.statusBar.addActionButton(_('End my turn'), () => this.game.takeAction('actPass'), {
 				id: 'buttonPass',
 				color: 'primary',
 				confirm: () => {
