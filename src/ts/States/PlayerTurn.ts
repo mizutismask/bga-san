@@ -72,9 +72,9 @@ export class PlayerTurn {
 		}
 
 		if (args.canPass) {
-			this.bga.statusBar.addActionButton(_('Validate my choices'), () => this.game.takeAction('actPass'), {
+			this.bga.statusBar.addActionButton(_('Confirm'), () => this.game.takeAction('actPass'), {
 				id: 'buttonPass',
-				color: 'secondary',
+				color: 'primary',
 				confirm: () => {
 					const warnings: string[] = []
 					const propaganda = args.selectionCounters.propaganda
@@ -88,9 +88,10 @@ export class PlayerTurn {
 				}
 			})
 		}
-		this.bga.statusBar.addActionButton(_('Reset possible actions'), () => this.game.takeAction('actResetPlayerTurn'), {
+		this.bga.statusBar.addActionButton(_('Cancel'), () => this.game.takeAction('actResetPlayerTurn'), {
 			id: 'buttonReset', color: 'alert', disabled: !args.canResetTurn
 		})
+		$("buttonReset").title=_("Adding corruption, propaganda or hacking is cancellable, other actions are not")
 
 		const pending = stock.getSelection().find(card => card.chooseOne && !card.choice)
 		const anchor = pending && this.game.cardsManager.getCardElement(pending)
