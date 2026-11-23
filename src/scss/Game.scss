@@ -112,6 +112,10 @@ html {
 }
 
 #custom-game-area {
+	box-sizing: border-box;
+	width: 100%;
+	max-width: 1600px;
+	margin-inline: auto;
 	display: grid;
 	grid-template-columns: max-content minmax(0, 1fr);
 	align-items: start;
