@@ -16,6 +16,7 @@ export class ChoicePanel {
 		panel.setAttribute('aria-label', _('Choose an effect'))
 		const title = document.createElement('strong')
 		title.textContent = _('Choose an effect')
+		title.classList.add("choice-panel-title")
 		panel.appendChild(title)
 		const hardware = Number(card.type_arg) === CARD_TYPE_HARDWARE
 		const effects = [_('Gain 1 propaganda'), _('Gain 1 hacking'), _('Gain 1 corruption')]
@@ -50,7 +51,7 @@ export class ChoicePanel {
 		})
 		const cancel = document.createElement('button')
 		cancel.type = 'button'
-		cancel.className = 'card-choice-cancel'
+		cancel.className = 'action-button bgabutton bgabutton_red card-choice-cancel'
 		cancel.textContent = _('Cancel')
 		cancel.onclick = () => this.close()
 		panel.appendChild(cancel)
