@@ -289,6 +289,9 @@ export class Game extends BaseGame {
 				counter[method] = (value: number) => {
 					updateCounter(value)
 					updatePosition(value)
+					player.propagandaProgress = value
+					const progress = document.getElementById(`victory-propaganda-${playerId}`)
+					if (progress) progress.textContent = String(value)
 				}
 			}
 			counter.create(marker.querySelector('.propaganda-progress')!, {
@@ -386,6 +389,21 @@ export class Game extends BaseGame {
 		})
 	}
 
+	private updateVictoryProgress() {
+		for (const player of Object.values(this.gamedatas.players)) {
+			const opponent = Object.values(this.gamedatas.players).find(other => Number(other.id) !== Number(player.id))
+			const values = {
+				propaganda: Number(player.propagandaProgress),
+				hacking: 5 - (this.gamedatas.virusCards[Number(opponent?.id)]?.length ?? 5),
+				corruption: this.gamedatas.corruptedCards[Number(player.id)]?.length ?? 0
+			}
+			for (const [name, value] of Object.entries(values)) {
+				const element = document.getElementById(`victory-${name}-${player.id}`)
+				if (element) element.textContent = String(value)
+			}
+		}
+	}
+
 	private setupMiniPlayerBoard(player: SanPlayer) {
 		const playerId = Number(player.id)
 		const sideLabel = player.symbol === 'moon' ? _('Moon') : _('Star')
@@ -414,11 +432,28 @@ export class Game extends BaseGame {
 					)
 					.join('')}
 			</div>
+			<div class="counters victory-progress">
+				${[
+					{ name: 'propaganda', icon: 4, target: 6 },
+					{ name: 'hacking', icon: 3, target: 5 },
+					{ name: 'corruption', icon: 2, target: 12 }
+				].map(({ name, icon, target }) => `
+					<div id="victory-${name}-${player.id}-wrapper" class="counter">
+						<div class="game-symbol game-symbol-${icon}" aria-hidden="true"></div>
+						<span><span id="victory-${name}-${player.id}">0</span>/${target}</span>
+					</div>
+				`).join('')}
+			</div>
 			<div id="additional-info-${player.id}" class="counters additional-info">
 				<div id="additional-icons-${player.id}" class="additional-icons"></div> 
 			</div>
 			`
 		)
+
+		this.updateVictoryProgress()
+		this.setTooltip(`victory-propaganda-${player.id}-wrapper`, _('Win by crossing all 6 cards on the propaganda track'))
+		this.setTooltip(`victory-hacking-${player.id}-wrapper`, _('Win by giving your opponent all 5 Virus cards'))
+		this.setTooltip(`victory-corruption-${player.id}-wrapper`, _('Win by corrupting 12 cards'))
 
 		/* const revealedTokensBackCounter = new ebg.counter();
             revealedTokensBackCounter.create(`revealed-tokens-back-counter-${player.id}`);
@@ -760,6 +795,18 @@ export class Game extends BaseGame {
 		log('notif_materialMove', args)
 		const discardCards = new Map<string, SanCard[]>()
 		for (const card of args.material as SanCard[]) {
+			for (const [locations, prefix] of [
+				[this.gamedatas.corruptedCards, 'corr_'],
+				[this.gamedatas.virusCards, 'virus_']
+			] as const) {
+				for (const playerId of Object.keys(locations)) {
+					locations[Number(playerId)] = locations[Number(playerId)].filter(existing => existing.id !== card.id)
+				}
+				if (card.location?.startsWith(prefix)) {
+					const playerId = Number(card.location.substring(prefix.length))
+					;(locations[playerId] ??= []).push(card)
+				}
+			}
 			this.updateCorruptionMarker(card)
 			if (card.location?.startsWith('plyr_discrd')) {
 				const cards = discardCards.get(card.location) ?? []
@@ -767,6 +814,7 @@ export class Game extends BaseGame {
 				discardCards.set(card.location, cards)
 			}
 		}
+		this.updateVictoryProgress()
 		for (const card of args.material as SanCard[]) {
 			if (card.location?.startsWith('play_area_')) {
 				await this.playedCards.addCard(card, { initialSide: 'front', finalSide: 'front' })
