@@ -2,7 +2,7 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$configFile = ".vscode/sftp.json"
+$configFile = Join-Path $PSScriptRoot '.vscode/sftp.json'
 
 <# /** Ensure Posh-SSH is available (install to CurrentUser if missing). */ #>
 function Ensure-PoshSSH {
@@ -24,12 +24,22 @@ function Get-Config {
         exit 1
     }
     $cfg = Get-Content $configFile -Raw | ConvertFrom-Json
-    foreach ($k in 'host','port','username','password','remotePath') {
+    foreach ($k in 'host','port','username','privateKeyPath','remotePath') {
         if (-not $cfg.PSObject.Properties.Name.Contains($k) -or [string]::IsNullOrWhiteSpace($cfg.$k)) {
             Write-Error "Missing or empty '$k' in $configFile."
             exit 1
         }
     }
+    $keyPath = [string] $cfg.privateKeyPath
+    if ($keyPath -match '^~[\\/]') {
+        $keyPath = Join-Path $HOME $keyPath.Substring(2)
+    } elseif (-not [IO.Path]::IsPathRooted($keyPath)) {
+        $keyPath = Join-Path $PSScriptRoot $keyPath
+    }
+    if (-not (Test-Path -LiteralPath $keyPath -PathType Leaf)) {
+        throw "SSH private key not found: $keyPath"
+    }
+    $cfg.privateKeyPath = (Resolve-Path -LiteralPath $keyPath).Path
     return $cfg
 }
 
@@ -40,7 +50,6 @@ function Join-RemotePath([string]$root, [string]$child) {
     return "$r/$child"
 }
 
-<# /** Download required files. Prefer SCP (simplest), fallback to SFTP stream. */ #>
 <# /** Download required files using SFTP only (Posh-SSH). */ #>
 function Fetch-Files {
     param(
@@ -52,13 +61,18 @@ function Fetch-Files {
         throw "Get-SFTPItem is not available in your Posh-SSH build."
     }
 
-    $secure = ConvertTo-SecureString $Cfg.password -AsPlainText -Force
+    # Posh-SSH uses the credential password as the private key passphrase.
+    $secure = [System.Security.SecureString]::new()
+    if ($Cfg.PSObject.Properties.Name.Contains('passphrase') -and
+        -not [string]::IsNullOrEmpty([string] $Cfg.passphrase)) {
+        $secure = ConvertTo-SecureString ([string] $Cfg.passphrase) -AsPlainText -Force
+    }
     $cred   = [pscredential]::new($Cfg.username, $secure)
     $port   = [int]$Cfg.port
 
-    $sftp = New-SFTPSession -ComputerName $Cfg.host -Port $port -Credential $cred -AcceptKey -ErrorAction Stop
+    $sftp = New-SFTPSession -ComputerName $Cfg.host -Port $port -Credential $cred -KeyFile $Cfg.privateKeyPath -AcceptKey -ErrorAction Stop
     try {
-        $destDir = (Resolve-Path .)
+        $destDir = $PSScriptRoot
 
         foreach ($f in $Files) {
             $remote  = Join-RemotePath $Cfg.remotePath $f
