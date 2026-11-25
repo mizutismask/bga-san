@@ -6,6 +6,7 @@ require.extensions['.ts'] = (module, filename) => module._compile(ts.transpileMo
   compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
 }).outputText, filename);
 global._ = text => text;
+global.$ = id => document.getElementById(id);
 const { PlayerTurn } = require('../src/ts/States/PlayerTurn.ts');
 const card = (id, type, extra = {}) => ({ id, type_arg: type, chooseOne: false, choice: 0, specialEffect: 0, ...extra });
 const element = () => {
@@ -13,7 +14,7 @@ const element = () => {
   return { classList: { toggle: (name, enabled) => enabled ? classes.add(name) : classes.delete(name), contains: name => classes.has(name) }, setAttribute() {} };
 };
 function hand(cards, stateArgs = {}) {
-  const nodes = new Map(), buttons = new Map(), visuals = new Map(), actions = [], counters = [], titles = [];
+  const nodes = new Map(), buttons = new Map(), visuals = new Map(), actions = [], counters = [], titles = [], clicks = new Map();
   global.document = { getElementById: id => nodes.get(id) };
   let selection = [], selectable = [], chooser, locked = false;
   const stock = {
@@ -30,12 +31,15 @@ function hand(cards, stateArgs = {}) {
     playerTables: { 1: { handStock: stock } }, getPlayerId: () => 1, updateProgressionCost() {},
     setMainCounterValues: values => counters.push(values), isDiscardEmpty: () => false,
     takeAction: async (action, data) => { actions.push({ action, data }); },
+    playCardWithConfirmation: async (card, action, data) => { actions.push({ action, data }); },
     cardsManager: { getCardElement(card) {
       if (!visuals.has(card.id)) {
         const choices = [element(), element(), element()];
         visuals.set(card.id, { wrapper: { ...element(), querySelectorAll: () => choices }, choices });
       }
-      return { querySelector: () => visuals.get(card.id).wrapper };
+      return { querySelector: () => visuals.get(card.id).wrapper,
+        addEventListener: (event, callback) => clicks.set(card.id, callback),
+        removeEventListener: () => clicks.delete(card.id) };
     } },
     choicePanel: {
       close() { const current = chooser; chooser = undefined; current?.cancel?.(); },
@@ -60,9 +64,32 @@ function hand(cards, stateArgs = {}) {
     canPlaySelected: false, playAllTypes: [],
     selectableHandCards: cards, propagandaCost: 3, canResetTurn: false, canPass: false, ...stateArgs }, true);
   return { state, stock, actions, counters, buttons, visuals, titles, game,
+    click(card, detail) { clicks.get(card.id)?.({ detail, stopImmediatePropagation() {} }); },
     setLocked(value) { locked = value; },
     choose(choice) { const current = chooser; chooser = undefined; current.choose(choice); } };
 }
+
+test('double-click plays only the clicked card without sending a selection', async () => {
+  const cards = [card(1, 2), card(2, 2)];
+  const h = hand(cards, { selectedCards: [cards[1]], canPlaySelected: true });
+  h.click(cards[0], 1);
+  h.click(cards[0], 2);
+  await new Promise(resolve => setTimeout(resolve, 550));
+  assert.deepEqual(h.actions, [{ action: 'actPlayCard', data: { cardId: 1, choice: 0 } }]);
+  h.state.onLeavingState();
+});
+
+test('single-click still selects a card and leaving cancels pending clicks', async () => {
+  const cards = [card(1, 2)];
+  const h = hand(cards);
+  h.click(cards[0], 1);
+  await new Promise(resolve => setTimeout(resolve, 550));
+  assert.deepEqual(h.actions, [{ action: 'actSelectCards', data: { cardIds: '1', choices: '0' } }]);
+  h.click(cards[0], 1);
+  h.state.onLeavingState();
+  await new Promise(resolve => setTimeout(resolve, 550));
+  assert.equal(h.actions.length, 1);
+});
 
 test('selection changes send card IDs and choices without calculating counters', () => {
   const cards = [card(1, 2), card(2, 5)];
@@ -78,7 +105,7 @@ test('selection changes send card IDs and choices without calculating counters',
 
 test('an empty hand shows the no-playable-cards message and hides play buttons', () => {
   const h = hand([]);
-  assert.deepEqual(h.titles, ['You have no more playable cards.']);
+  assert.deepEqual(h.titles, ['You have no more playable cards']);
   assert.equal(h.buttons.has('buttonPlaySelected'), false);
   assert.equal([...h.buttons.keys()].some(id => id.startsWith('buttonPlayType')), false);
 });

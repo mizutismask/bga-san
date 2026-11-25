@@ -7,6 +7,7 @@ import {
 
 export class PlayerTurn {
 	private active = false
+	private clearCardClicks: (() => void)[] = []
 
 	constructor(private game: Game, private bga: Bga<SanPlayer, Gamedatas<SanPlayer>>) {}
 
@@ -15,7 +16,7 @@ export class PlayerTurn {
 		this.game.updateProgressionCost(isCurrentPlayerActive ? args.propagandaCost : null)
 		if (!isCurrentPlayerActive) return
 		if (args.selectableHandCards.length === 0) {
-			this.bga.statusBar.setTitle(_('You have no more playable cards.'))
+			this.bga.statusBar.setTitle(_('You have no more playable cards'))
 		}
 
 		const stock = this.game.playerTables[this.game.getPlayerId()]?.handStock
@@ -39,6 +40,38 @@ export class PlayerTurn {
 			})
 		}
 		stock.onSelectionChange = () => sendSelection()
+
+		// Wait for a possible second click before sending a selection to the server.
+		for (const card of args.selectableHandCards) {
+			const element = this.game.cardsManager.getCardElement(card)
+			if (!element) continue
+			let timer: ReturnType<typeof setTimeout> | undefined
+			const click = (event: MouseEvent) => {
+				event.stopImmediatePropagation()
+				if (!this.active || !this.bga.actions.checkAction('actSelectCards', true)) return
+				if (timer !== undefined) clearTimeout(timer)
+				if (event.detail >= 2) {
+					timer = undefined
+					void this.game.playCardWithConfirmation(card, 'actPlayCard', {
+						cardId: card.id, choice: selectedChoices.get(card.id) ?? 0
+					})
+					return
+				}
+				timer = setTimeout(() => {
+					timer = undefined
+					if (!this.active || !this.bga.actions.checkAction('actSelectCards', true)) return
+					const handCard = stock.getCards().find(other => other.id === card.id)
+					if (!handCard) return
+					if (stock.getSelection().some(other => other.id === card.id)) stock.unselectCard(handCard)
+					else stock.selectCard(handCard)
+				}, 500)
+			}
+			element.addEventListener('click', click, true)
+			this.clearCardClicks.push(() => {
+				if (timer !== undefined) clearTimeout(timer)
+				element.removeEventListener('click', click, true)
+			})
+		}
 
 		if (args.canPlaySelected) {
 			this.bga.statusBar.addActionButton(_('Play selected cards'), async () => {
@@ -114,6 +147,8 @@ export class PlayerTurn {
 
 	onLeavingState() {
 		this.active = false
+		this.clearCardClicks.forEach(clear => clear())
+		this.clearCardClicks = []
 		this.game.choicePanel.close()
 		const stock = this.game.playerTables[this.game.getPlayerId()]?.handStock
 		if (stock) {
