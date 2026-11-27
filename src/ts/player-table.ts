@@ -90,16 +90,24 @@ export class PlayerTable {
 		container.insertAdjacentHTML('beforeend', `
 			<div class="hand-pile player-discard-pile">
 				<div class="player-discard-zone cst-block">
-					<div class="zone-title">${_('Discard')}</div>
+					<div class="zone-title">${_('Discard')} <button type="button" id="player-discard-toggle-${player.id}" class="player-discard-toggle" aria-label="${_('Show discard cards')}" aria-controls="player-discard-${player.id}" aria-expanded="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div>
 					<div id="player-discard-${player.id}" class="player-discard"></div>
 				</div>
 			</div>
 		`)
 		this.playerDiscardElement = document.getElementById(`player-discard-${player.id}`) as HTMLDivElement
+		const discardToggle = document.getElementById(`player-discard-toggle-${player.id}`) as HTMLButtonElement
+		discardToggle.addEventListener('click', () => {
+			const open = this.playerDiscardElement!.classList.toggle('open')
+			this.playerDiscard!.setOpened(open)
+			discardToggle.setAttribute('aria-expanded', String(open))
+			discardToggle.setAttribute('aria-label', open ? _('Hide discard cards') : _('Show discard cards'))
+		})
 		const discardCounterId = `player-discard-counter-${player.id}`
 		// AllVisibleDeck retains and counts real cards; it has no Deck.setCardNumber API or fake top card.
 		this.playerDiscard = new BgaCards.AllVisibleDeck<SanCard>(this.game.cardsManager, this.playerDiscardElement, {
-			counter: { show: true, position: 'bottom-right', size: 6, counterId: discardCounterId }
+			counter: { show: true, position: 'bottom-right', size: 6, counterId: discardCounterId },
+			direction: window.matchMedia('(orientation: landscape) and (min-width: 2300px)').matches ? 'horizontal' : 'vertical'
 		})
 		this.playerDiscard.addCards(player.discardCards ?? [], { initialSide: 'front', finalSide: 'front' })
 		const discardCounter = new ebg.counter()
