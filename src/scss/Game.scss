@@ -86,6 +86,11 @@ html {
 		}
 	}
 
+	.propaganda-marker[id^='propaganda-marker-'] {
+		outline: 2px solid #fff;
+		outline-offset: -2px;
+	}
+
 	.hand-size-token {
 		width: 24px;
 		height: 50px;
@@ -362,7 +367,7 @@ svg {
 	padding: 2px;
 
 	&.low-deck {
-		color: red;
+		--bga_cards_text-color: red;
 		font-weight: bold;
 	}
 }
