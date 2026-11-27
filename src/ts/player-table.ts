@@ -1,4 +1,4 @@
-import { Deck, HandStock } from '../../bga-cards'
+import { AllVisibleDeck, Deck, HandStock } from '../../bga-cards'
 import { BgaCards } from './libs'
 // import { ResponsiveHandStock } from './cards/responsive-hand-stock'
 import { SanCard, SanGame, SanPlayer } from './types'
@@ -12,7 +12,7 @@ export class PlayerTable {
 	public playerDeckElement?: HTMLDivElement
 	public playerDeck?: Deck<SanCard>
 	public playerDiscardElement?: HTMLDivElement
-	public playerDiscard?: Deck<SanCard>
+	public playerDiscard?: AllVisibleDeck<SanCard>
 
 	constructor(
 		private game: SanGame,
@@ -97,25 +97,12 @@ export class PlayerTable {
 		`)
 		this.playerDiscardElement = document.getElementById(`player-discard-${player.id}`) as HTMLDivElement
 		const discardCounterId = `player-discard-counter-${player.id}`
-		this.playerDiscard = new BgaCards.Deck<SanCard>(this.game.cardsManager, this.playerDiscardElement, {
-			// Start empty so the constructor never generates a fake top card.
-			cardNumber: 0,
-			autoUpdateCardNumber: false,
+		// AllVisibleDeck retains and counts real cards; it has no Deck.setCardNumber API or fake top card.
+		this.playerDiscard = new BgaCards.AllVisibleDeck<SanCard>(this.game.cardsManager, this.playerDiscardElement, {
 			counter: { show: true, position: 'bottom-right', size: 6, counterId: discardCounterId }
 		})
-		void this.playerDiscard.setCardNumber(Number(player.cardsInDiscard), null)
 		this.playerDiscard.addCards(player.discardCards ?? [], { initialSide: 'front', finalSide: 'front' })
 		const discardCounter = new ebg.counter()
-		for (const method of ['setValue', 'toValue'] as const) {
-			const updateCounter = discardCounter[method].bind(discardCounter)
-			discardCounter[method] = (value: number) => {
-				if (this.playerDiscard!.getCardNumber() !== value) {
-					// Material moves supply the visible card; counter updates must not create a fake top card.
-					void this.playerDiscard!.setCardNumber(value, null)
-				}
-				updateCounter(value)
-			}
-		}
 		discardCounter.create(discardCounterId, {
 			value: Number(player.cardsInDiscard),
 			playerCounter: 'cardsInDiscard',

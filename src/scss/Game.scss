@@ -32,6 +32,18 @@ html #custom-game-area .cstm-player-hand {
 			border: 2px solid;
 		}
 	}
+
+	.player-discard.all-visible-deck {
+		position: relative;
+		min-width: $CARD_WIDTH;
+		min-height: $CARD_HEIGHT;
+
+		&:not(:has(> .bga-cards_card)) {
+			border-radius: 3%;
+			outline: 2px dashed vars.$main-color;
+			background: rgba(255, 255, 255, 0.4);
+		}
+	}
 }
 
 @mixin card-border {
