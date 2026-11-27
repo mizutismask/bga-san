@@ -160,8 +160,9 @@ export class Game extends BaseGame {
 		this.riverDeck = new BgaCards.Deck<SanCard>(this.cardsManager, document.getElementById('river-deck')!, {
 			topCard: gamedatas.riverDeckTopCard ?? undefined,
 			cardNumber: gamedatas.riverDeckCount,
-			counter: { show: true, position: 'bottom-right', size: 6, counterId: 'river-deck-counter' }
+			counter: { show: true, position: 'bottom-right', size: 6, counterId: 'river-deck-counter', extraClasses: "round cstm-deck-counter" }
 		})
+		document.getElementById('river-deck-counter')!.classList.toggle('low-deck', gamedatas.riverDeckCount <= 5)
 
 		// river
 		centralLine.insertAdjacentHTML('beforeend', '<div id="river"></div>')
@@ -780,6 +781,7 @@ export class Game extends BaseGame {
 	}
 
 	notif_riverDeckUpdated(args: { topCard: SanCard | null; count: number }) {
+		document.getElementById('river-deck-counter')!.classList.toggle('low-deck', args.count <= 5)
 		return this.riverDeck.setCardNumber(args.count, args.topCard ?? undefined)
 	}
 

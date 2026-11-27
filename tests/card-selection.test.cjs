@@ -79,6 +79,16 @@ test('double-click plays only the clicked card without sending a selection', asy
   h.state.onLeavingState();
 });
 
+test('cards needing a choice select immediately without double-click play', () => {
+  const cards = [card(1, 4, { chooseOne: true })];
+  const h = hand(cards);
+  h.click(cards[0], 1);
+  assert.deepEqual(h.actions, [{ action: 'actSelectCards', data: { cardIds: '1', choices: '0' } }]);
+  h.click(cards[0], 2);
+  assert.equal(h.actions.length, 1);
+  h.state.onLeavingState();
+});
+
 test('single-click still selects a card and leaving cancels pending clicks', async () => {
   const cards = [card(1, 2)];
   const h = hand(cards);

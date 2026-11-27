@@ -27,7 +27,9 @@ html #custom-game-area .cstm-player-hand {
 
 		[id^='player-draw-deck-counter-'],
 		[id^='player-discard-counter-'] {
-			zoom: 2;
+			zoom: 1.6;
+			padding: 2px;
+			border: 2px solid;
 		}
 	}
 }
@@ -355,6 +357,16 @@ svg {
 	margin-block: 12px;
 }
 
+.cstm-deck-counter {
+	border: 2px solid;
+	padding: 2px;
+
+	&.low-deck {
+		color: red;
+		font-weight: bold;
+	}
+}
+
 .zone-title {
 	color: #965e17;
 	font-size: large;
@@ -530,7 +542,7 @@ svg {
 	box-shadow: 0 4px 14px #0006;
 	text-align: center;
 
-	.choice-panel-title{
+	.choice-panel-title {
 		color: black;
 		background-color: white;
 		padding: 5px 0px;
