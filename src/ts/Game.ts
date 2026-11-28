@@ -146,7 +146,9 @@ export class Game extends BaseGame {
 		const side = document.createElement('div')
 		side.id = 'portrait-side-zones'
 		area.appendChild(side)
-		const placements = ['river-deck-zone', 'virus-zone', 'playing-zone', 'player-tables'].map((id) => {
+		const placements = ['river-deck-zone', 'virus-zone', `player-resources-${this.getPlayerId()}`, 'playing-zone', 'player-tables']
+			.filter((id) => document.getElementById(id))
+			.map((id) => {
 			const element = document.getElementById(id)!
 			const placeholder = document.createComment(id)
 			element.before(placeholder)

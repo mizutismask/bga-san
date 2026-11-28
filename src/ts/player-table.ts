@@ -2,13 +2,14 @@ import { AllVisibleDeck, Deck, HandStock } from '../../bga-cards'
 import { BgaCards } from './libs'
 import { ResponsiveHandStock } from './cards/responsive-hand-stock'
 import { SanCard, SanGame, SanPlayer } from './types'
-import { CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE, CARD_TYPE_VIRUS } from './constants'
+import { CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE, CARD_TYPE_VIRUS, getCardTypeName } from './constants'
 
 /**
  * Player table.
  */
 export class PlayerTable {
 	public handStock?: HandStock<SanCard>
+	public readonly playAllButtons: Record<number, HTMLButtonElement> = {}
 	public playerDeckElement?: HTMLDivElement
 	public playerDeck?: Deck<SanCard>
 	public playerDiscardElement?: HTMLDivElement
@@ -84,6 +85,21 @@ export class PlayerTable {
 			cardOverlap: 44
 		})
 		this.handStock.setSelectionMode('none')
+		const floatingHand = handElement.querySelector('.hand-stock')!
+		colorOrder.forEach((typeArg, index) => {
+			if (typeArg === CARD_TYPE_HARDWARE) return
+			const button = document.createElement('button')
+			button.type = 'button'
+			button.className = 'hand-play-all'
+			button.title = this.game.bga.gameui.format_string(_('Play all ${type} cards'), { type: getCardTypeName(typeArg) })
+			button.setAttribute('aria-label', button.title)
+			button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 11 7-7 7 7M5 20l7-7 7 7"/></svg>'
+			button.style.gridColumn = String(index + 1)
+			button.disabled = true
+			button.addEventListener('click', () => this.game.takeAction('actPlayAll', { typeArg }))
+			floatingHand.appendChild(button)
+			this.playAllButtons[typeArg] = button
+		})
 		void this.handStock.addCards(cards)
 
 		container.insertAdjacentHTML('beforeend', `

@@ -13,6 +13,9 @@ $cardSizeModifier: 0.7;
 $CARD_WIDTH: calc(#{$BASE_CARD_WIDTH}px * $cardSizeModifier); //also change in stock-utils.ts
 $CARD_HEIGHT: calc(#{$BASE_CARD_HEIGHT}px * $cardSizeModifier);
 $CARD_RATIO: list.slash($BASE_CARD_WIDTH, $BASE_CARD_HEIGHT);
+$HAND_COLUMN_COUNT: 5;
+$HAND_COLUMN_GAP: 8px;
+$HAND_COLUMNS_WIDTH: $BASE_CARD_WIDTH * $cardSizeModifier * $HAND_COLUMN_COUNT * 1px + ($HAND_COLUMN_COUNT - 1) * $HAND_COLUMN_GAP;
 
 html #custom-game-area .cstm-player-hand {
 	.hand-pile.player-draw-pile,
@@ -985,20 +988,23 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	display: none;
 }
 
+.hand-play-all {
+	display: none;
+}
+
 @media (any-pointer: coarse), (hover: none) {
 	html #custom-game-area .cstm-player-hand .hand-stock.floating {
 		left: 0;
 		right: 0;
-		bottom: calc((env(safe-area-inset-bottom, 0px) - 15px) / var(--bga-game-zoom, 1));
 		max-height: none;
 		overflow: visible;
 	}
 
 	html #custom-game-area .cstm-player-hand .hand-stock {
 		display: grid;
-		grid-template-columns: repeat(5, $CARD_WIDTH);
+		grid-template-columns: repeat($HAND_COLUMN_COUNT, $CARD_WIDTH);
 		grid-auto-rows: calc($CARD_HEIGHT - 150px);
-		gap: 0 8px;
+		gap: 0 $HAND_COLUMN_GAP;
 		justify-content: center;
 		height: auto !important;
 		padding: 0 0 150px;
@@ -1022,7 +1028,66 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	}
 }
 
+@media (width < $HAND_COLUMNS_WIDTH) and (any-pointer: coarse), (width < $HAND_COLUMNS_WIDTH) and (hover: none) {
+	html #custom-game-area .cstm-player-hand .hand-stock.floating {
+		bottom: calc((env(safe-area-inset-bottom, 0px) - 15px) / var(--bga-game-zoom, 1));
+	}
+}
+
 @media (orientation: portrait) and (any-pointer: coarse), (orientation: portrait) and (hover: none) {
+	.play-type-button {
+		display: none !important;
+	}
+
+	html #custom-game-area .cstm-player-hand .hand-stock {
+		grid-template-rows: 60px;
+
+		> .card,
+		> .bga-cards_card {
+			grid-row: calc(var(--hand-type-row) + 1);
+		}
+
+		> .hand-play-all {
+			display: inline-flex;
+			grid-row: 1;
+			min-height: 60px;
+			position: relative;
+			z-index: 100;
+			align-items: center;
+			justify-content: center;
+			appearance: none;
+			background: none;
+			border: 0;
+			box-shadow: none;
+			padding: 0;
+			margin: 0;
+			color: white;
+			cursor: pointer;
+			pointer-events: auto;
+
+			> svg {
+				width: 35px;
+				height: 35px;
+				fill: none;
+				stroke: currentColor;
+				stroke-width: 3;
+				stroke-linecap: round;
+				stroke-linejoin: round;
+				filter: drop-shadow(0 1px 2px #000);
+			}
+
+			&:enabled:hover,
+			&:enabled:focus-visible {
+				color: #ffdc65;
+			}
+
+			&:disabled {
+				visibility: hidden;
+				cursor: default;
+			}
+		}
+	}
+
 	#custom-game-area {
 		grid-template-columns: max-content minmax(0, 1fr);
 
@@ -1052,6 +1117,10 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 			align-items: center;
 			gap: 10px;
 			min-width: 0;
+
+			.player-resources {
+				margin: 0;
+			}
 
 			.virus-zone {
 				align-self: center;

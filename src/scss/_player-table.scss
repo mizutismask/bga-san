@@ -23,7 +23,7 @@
 		gap: 6px;
 	}
 
-	.player-resources {
+	@at-root #custom-game-area .player-resources {
 		display: grid;
 		grid-template-columns: repeat(2, min-content);
 		gap: 8px 13px;

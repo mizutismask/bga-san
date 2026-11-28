@@ -14,6 +14,9 @@ export class PlayerTurn {
 	onEnteringState(args: PlayerTurnArgs, isCurrentPlayerActive: boolean) {
 		this.active = isCurrentPlayerActive
 		this.game.updateProgressionCost(isCurrentPlayerActive ? args.propagandaCost : null)
+		for (const [typeArg, button] of Object.entries(this.game.playerTables[this.game.getPlayerId()]?.playAllButtons ?? {})) {
+			button.disabled = !isCurrentPlayerActive || !args.playAllTypes.includes(Number(typeArg))
+		}
 		if (!isCurrentPlayerActive) return
 		if (args.selectableHandCards.length === 0) {
 			this.bga.statusBar.setTitle(_('You have no more playable cards'))
@@ -152,6 +155,9 @@ export class PlayerTurn {
 
 	onLeavingState() {
 		this.active = false
+		for (const button of Object.values(this.game.playerTables[this.game.getPlayerId()]?.playAllButtons ?? {})) {
+			button.disabled = true
+		}
 		this.clearCardClicks.forEach(clear => clear())
 		this.clearCardClicks = []
 		this.game.choicePanel.close()
