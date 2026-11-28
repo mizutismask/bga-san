@@ -14,6 +14,9 @@ export class VirusZone {
 		const zone = document.createElement('div')
 		zone.id = 'virus-zone'
 		zone.className = 'virus-zone'
+		const track = document.createElement('div')
+		track.className = 'virus-track'
+		zone.appendChild(track)
 		container.prepend(zone)
 		this.token.id = 'virus-token'
 		this.token.className = 'virus-token'
@@ -27,15 +30,21 @@ export class VirusZone {
 				const marker = this.centralMarker
 				marker.className = 'virus-central-marker'
 				marker.title = _('Virus')
-				zone.appendChild(marker)
+				track.appendChild(marker)
 			}
 			const section = document.createElement('div')
 			section.className = `virus-player-deck ${gamedatas.players[playerId].symbol}`
 			section.classList.toggle('own', Number(playerId) === game.getPlayerId())
+			const identity = document.createElement('span')
+			identity.className = `virus-player-icon propaganda-marker ${gamedatas.players[playerId].symbol}`
+			identity.title = gamedatas.players[playerId].name
+			identity.setAttribute('role', 'img')
+			identity.setAttribute('aria-label', gamedatas.players[playerId].name)
+			section.appendChild(identity)
 			const deckElement = document.createElement('div')
 			deckElement.id = `virus-deck-${playerId}`
 			section.appendChild(deckElement)
-			zone.appendChild(section)
+			track.appendChild(section)
 			const deck = new BgaCards.Deck<SanCard>(game.cardsManager, deckElement, {
 				cardNumber: 0,
 				autoUpdateCardNumber: false,

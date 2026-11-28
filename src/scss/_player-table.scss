@@ -71,6 +71,16 @@
 	flex-shrink: 0;
 	align-self: flex-start;
 
+	.virus-track {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+	}
+
+	.virus-player-icon {
+		display: none;
+	}
+
 	.virus-player-deck {
 		display: flex;
 		flex-direction: column;

@@ -122,6 +122,7 @@ export class Game extends BaseGame {
 		)
 
 		this.setupPlaymat(this.gamedatas)
+		this.setupPortraitLayout()
 		this.setupTooltips()
 		document.addEventListener('pointerdown', (event) => {
 			if (!(event.target instanceof Element) || !event.target.closest('.card-info, .card-info-small')) {
@@ -137,6 +138,32 @@ export class Game extends BaseGame {
 		BgaAutofit.init()
 
 		log('Ending game setup')
+	}
+
+	private setupPortraitLayout() {
+		const area = document.getElementById('custom-game-area')!
+		const centralLine = document.getElementById('central-line')!
+		const side = document.createElement('div')
+		side.id = 'portrait-side-zones'
+		area.appendChild(side)
+		const placements = ['river-deck-zone', 'virus-zone', 'playing-zone', 'player-tables'].map((id) => {
+			const element = document.getElementById(id)!
+			const placeholder = document.createComment(id)
+			element.before(placeholder)
+			return { element, placeholder }
+		})
+		const portrait = window.matchMedia('(orientation: portrait) and (any-pointer: coarse), (orientation: portrait) and (hover: none)')
+		const update = () => {
+			placements.forEach(({ element, placeholder }, index) => {
+				if (portrait.matches) {
+					(index === 0 ? centralLine : element.id === 'player-tables' ? area : side).appendChild(element)
+				} else {
+					placeholder.after(element)
+				}
+			})
+		}
+		portrait.addEventListener('change', update)
+		update()
 	}
 
 	private setupPlaymat(gamedatas: SanGamedatas) {
@@ -241,6 +268,7 @@ export class Game extends BaseGame {
 			const marker = document.createElement('div')
 			marker.id = `propaganda-marker-${playerId}`
 			marker.className = `propaganda-marker ${player.symbol}`
+			marker.dataset.playerNo = String(player.playerNo)
 			marker.style.color = `#${player.color}`
 			marker.title = `${player.name}: ${_('Propaganda')}`
 			marker.innerHTML = '<span class="propaganda-progress" hidden></span>'

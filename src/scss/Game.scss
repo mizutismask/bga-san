@@ -981,6 +981,273 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	}
 }
 
+#portrait-side-zones:empty {
+	display: none;
+}
+
+@media (orientation: portrait) and (any-pointer: coarse), (orientation: portrait) and (hover: none) {
+	#custom-game-area {
+		grid-template-columns: max-content minmax(0, 1fr);
+
+		#left-zones,
+		#main-zones {
+			display: contents;
+		}
+
+		#central-line {
+			grid-column: 1;
+			grid-row: 1;
+			row-gap: 10px;
+		}
+
+		#river-deck-zone {
+			grid-column: 2;
+			grid-row: 1;
+			justify-self: center;
+			padding-inline: 0;
+		}
+
+		#portrait-side-zones {
+			grid-column: 2;
+			grid-row: 1;
+			display: flex;
+			flex-direction: column;
+			align-items: center;
+			gap: 10px;
+			min-width: 0;
+
+			.virus-zone {
+				align-self: center;
+				position: relative;
+				width: calc($CARD_HEIGHT * 2 + 55px);
+				height: 215px;
+
+				.virus-track {
+					position: absolute;
+					left: 50%;
+					top: 50%;
+					width: 187px;
+					transform: translate(-50%, -50%) rotate(90deg);
+				}
+
+				.virus-player-deck {
+					position: relative;
+					order: 0;
+
+					&.own {
+						order: 2;
+					}
+				}
+
+				.virus-central-marker {
+					order: 1;
+				}
+
+				.virus-player-icon {
+					display: block;
+					position: absolute;
+					left: -24px;
+					top: 50%;
+					width: 18px;
+					height: 18px;
+					transform: translateY(-50%) rotate(-90deg);
+				}
+
+				.virus-token {
+					rotate: -90deg;
+				}
+
+				.own .san-card .virus-token {
+					rotate: 90deg;
+				}
+			}
+		}
+
+		#playing-zone {
+			flex: none;
+			width: 100%;
+			padding-inline: 0;
+		}
+
+		#player-tables {
+			grid-column: 1 / -1;
+			grid-row: 2;
+			align-self: start;
+			width: 100%;
+			min-width: 0;
+		}
+
+		.cstm-player-hand {
+			flex-wrap: wrap;
+			justify-content: center;
+
+			.hand-area {
+				flex-basis: 100%;
+				order: 0;
+			}
+
+			.hand-pile {
+				order: 1;
+			}
+		}
+	}
+
+	#custom-game-area #central-line {
+		grid-template-columns: 70px $CARD_WIDTH 70px;
+		gap: 0;
+		align-items: stretch;
+
+		#river,
+		.corruptionPanel > .corruption-slots {
+			grid-template-columns: auto;
+			grid-template-rows: 28px repeat(6, $CARD_HEIGHT 28px);
+			direction: ltr;
+		}
+
+		#river {
+			grid-column: 2;
+			grid-row: 2;
+
+			> * {
+				grid-column: 1 !important;
+			}
+
+			@for $position from 1 through 6 {
+				> .slot:nth-child(#{$position}) {
+					grid-row: $position * 2 !important;
+				}
+			}
+
+			@for $position from 0 through 6 {
+				> .propaganda-slots:nth-child(#{$position + 7}) {
+					grid-row: $position * 2 + 1 !important;
+				}
+			}
+		}
+
+		.propaganda-slots {
+			height: 28px;
+			grid-template-rows: auto;
+			grid-template-columns: 1fr 1fr;
+			gap: 12px;
+
+			> .propaganda-slot {
+				grid-row: 1 !important;
+				grid-column: auto;
+				position: relative;
+				min-height: 0;
+			}
+		}
+
+		.hand-size-token {
+			// Turn the tall sprite so it fits within the compact track row.
+			position: absolute;
+			left: 50%;
+			top: 50%;
+			translate: -50% -50%;
+			rotate: 90deg;
+			margin: 0;
+		}
+
+		.propaganda-marker[data-crossing-cost]::after {
+			left: calc(100% + 2px);
+			top: 50%;
+			transform: translateY(-50%);
+			width: 24px;
+			height: 25px;
+			padding: 0 0 7px;
+			background: white;
+			clip-path: polygon(0 0, 100% 0, 50% 100%);
+		}
+
+		.propaganda-marker[data-player-no='2'][data-crossing-cost]::after {
+			padding: 7px 0 0;
+			clip-path: polygon(50% 0, 100% 100%, 0 100%);
+		}
+
+		&.reversed {
+			.propaganda-marker[data-player-no='1'][data-crossing-cost]::after {
+				padding: 7px 0 0;
+				clip-path: polygon(50% 0, 100% 100%, 0 100%);
+			}
+
+			.propaganda-marker[data-player-no='2'][data-crossing-cost]::after {
+				padding: 0 0 7px;
+				clip-path: polygon(0 0, 100% 0, 50% 100%);
+			}
+		}
+
+		.corruptionPanel {
+			grid-row: 2 !important;
+			grid-column: 1;
+
+			&.below-river {
+				grid-column: 3;
+			}
+
+			.corruption-pair {
+				grid-column: 1;
+				height: $CARD_HEIGHT;
+
+				@for $position from 1 through 6 {
+					&:nth-child(#{$position}) {
+						grid-column: 1;
+						grid-row: $position * 2;
+					}
+				}
+			}
+
+			.corruption-marker {
+				top: 0 !important;
+				left: var(--corruption-card-offset);
+				transform: none;
+
+				&:nth-child(2) {
+					left: 0;
+				}
+
+				&.selectable:not([data-occupied])::before {
+					inset: 0 auto 0 0;
+					width: var(--corruption-card-offset);
+					height: auto;
+				}
+			}
+
+			&.below-river .corruption-marker {
+				left: calc(var(--corruption-card-offset) - $CARD_WIDTH);
+				transform: none;
+
+				&:nth-child(2) {
+					left: calc(var(--corruption-card-offset) * 2 - $CARD_WIDTH);
+				}
+
+				&.selectable:not([data-occupied])::before {
+					left: auto;
+					right: 0;
+				}
+			}
+		}
+
+		&.reversed {
+			@for $position from 1 through 6 {
+				#river > .slot:nth-child(#{$position}) {
+					grid-row: (7 - $position) * 2 !important;
+				}
+
+				.corruption-pair:nth-child(#{$position}) {
+					grid-row: (7 - $position) * 2;
+				}
+			}
+
+			@for $position from 0 through 6 {
+				#river > .propaganda-slots:nth-child(#{$position + 7}) {
+					grid-row: (6 - $position) * 2 + 1 !important;
+				}
+			}
+		}
+	}
+}
+
 //for a lonely expandable help button that looks like a normal help button
 .button-help-expandable {
 	display: flex;

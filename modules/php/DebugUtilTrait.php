@@ -41,6 +41,22 @@ trait DebugUtilTrait {
         }
     }
 
+    function debug_add10CardsToHand(){
+        $playerId = (int) $this->getCurrentPlayerId();
+        $handLocation = $this->getPlayerLocation(Constants::MATERIAL_LOCATION_HAND, $playerId);
+        for ($i = 0; $i < 10; $i++) {
+            $card = $this->cardManager->getTopOfLocation(Constants::MATERIAL_LOCATION_DECK);
+            if ($card === null) {
+                break;
+            }
+            $this->cardManager->moveCardToLocation($card, $handLocation, $playerId, true, $playerId);
+        }
+        $this->notify->all('riverDeckUpdated', '', [
+            'topCard' => $this->cardManager->getTopOfLocation(Constants::MATERIAL_LOCATION_DECK),
+            'count' => $this->cardManager->countCardsInLocation(Constants::MATERIAL_LOCATION_DECK),
+        ]);
+    }
+
     #[Debug(reload: true)]
     function debug_addCopyingCardsToRiver() {
         $copyEffects = [Constants::SPECIAL_EFFECT_COPY_PLAYED_CARD, Constants::SPECIAL_EFFECT_COPY_RIVER_CARD];
