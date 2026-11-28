@@ -219,7 +219,7 @@ export class Game extends BaseGame {
 		document.getElementById('river-deck-counter')!.classList.toggle('low-deck', gamedatas.riverDeckCount <= 5)
 
 		// river
-		centralLine.insertAdjacentHTML('beforeend', '<div id="river"></div>')
+		centralLine.insertAdjacentHTML('beforeend', `<div id="river-title" class="zone-title">${_('River')}</div><div id="river"></div>`)
 		const riverPrefix = 'river-slot-'
 		this.river = new BgaCards.SlotStock<SanCard>(this.cardsManager, document.getElementById('river')!, {
 			slotsIds: generateSlotsIds(riverPrefix, 6),
