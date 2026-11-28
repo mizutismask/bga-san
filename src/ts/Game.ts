@@ -123,7 +123,7 @@ export class Game extends BaseGame {
 		)
 
 		this.setupPlaymat(this.gamedatas)
-		this.setupPortraitLayout()
+		this.setupResponsiveLayout()
 		this.setupTooltips()
 		document.addEventListener('pointerdown', (event) => {
 			if (!(event.target instanceof Element) || !event.target.closest('.card-info, .card-info-small')) {
@@ -141,7 +141,7 @@ export class Game extends BaseGame {
 		log('Ending game setup')
 	}
 
-	private setupPortraitLayout() {
+	private setupResponsiveLayout() {
 		const area = document.getElementById('custom-game-area')!
 		const centralLine = document.getElementById('central-line')!
 		const side = document.createElement('div')
@@ -155,17 +155,41 @@ export class Game extends BaseGame {
 			element.before(placeholder)
 			return { element, placeholder }
 		})
-		const portrait = window.matchMedia('(orientation: portrait) and (any-pointer: coarse), (orientation: portrait) and (hover: none)')
-		const update = () => {
+		const applyLayout = (compact: boolean) => {
+			document.documentElement.classList.toggle('san-compact-layout', compact)
 			placements.forEach(({ element, placeholder }, index) => {
-				if (portrait.matches) {
-					(index === 0 ? centralLine : element.id === 'player-tables' ? area : side).appendChild(element)
+				if (compact) {
+					const target = index === 0 ? centralLine : element.id === 'player-tables' ? area : side
+					if (element.parentElement !== target) target.appendChild(element)
 				} else {
-					placeholder.after(element)
+					if (element.previousSibling !== placeholder) placeholder.after(element)
 				}
 			})
 		}
-		portrait.addEventListener('change', update)
+		const update = () => {
+			// Measure the real wide layout before paint, even when currently compact.
+			// scrollWidth includes overflowing cards, tracks, gaps, and padding.
+			applyLayout(false)
+			const requiredWidth = area.scrollWidth
+			const availableWidth = Math.min(area.clientWidth, document.documentElement.clientWidth)
+			applyLayout(requiredWidth > availableWidth)
+		}
+		let scheduled = false
+		const scheduleUpdate = () => {
+			if (scheduled) return
+			scheduled = true
+			requestAnimationFrame(() => {
+				scheduled = false
+				update()
+			})
+		}
+		const observer = new ResizeObserver(scheduleUpdate)
+		observer.observe(area)
+		observer.observe(centralLine)
+		placements.forEach(({ element }) => observer.observe(element))
+		window.addEventListener('resize', scheduleUpdate)
+		document.fonts?.ready.then(scheduleUpdate)
+		document.fonts?.addEventListener('loadingdone', scheduleUpdate)
 		update()
 	}
 

@@ -10,12 +10,17 @@
 $BASE_CARD_WIDTH: 200;
 $BASE_CARD_HEIGHT: 279;
 $cardSizeModifier: 0.7;
+$CARD_PIXEL_WIDTH: $BASE_CARD_WIDTH * $cardSizeModifier * 1px;
 $CARD_WIDTH: calc(#{$BASE_CARD_WIDTH}px * $cardSizeModifier); //also change in stock-utils.ts
 $CARD_HEIGHT: calc(#{$BASE_CARD_HEIGHT}px * $cardSizeModifier);
 $CARD_RATIO: list.slash($BASE_CARD_WIDTH, $BASE_CARD_HEIGHT);
 $HAND_COLUMN_COUNT: 5;
 $HAND_COLUMN_GAP: 8px;
-$HAND_COLUMNS_WIDTH: $BASE_CARD_WIDTH * $cardSizeModifier * $HAND_COLUMN_COUNT * 1px + ($HAND_COLUMN_COUNT - 1) * $HAND_COLUMN_GAP;
+$HAND_COLUMNS_WIDTH: $CARD_PIXEL_WIDTH * $HAND_COLUMN_COUNT + ($HAND_COLUMN_COUNT - 1) * $HAND_COLUMN_GAP;
+$RIVER_CARD_COUNT: 6;
+$RIVER_TRACK_SLOT_WIDTH: 28px;
+$RIVER_COLUMN_GAP: 8px;
+$GAME_AREA_PADDING: 5px;
 
 html #custom-game-area .cstm-player-hand {
 	.hand-pile.player-draw-pile,
@@ -182,7 +187,7 @@ html {
 	grid-template-columns: max-content minmax(0, 1fr);
 	align-items: start;
 	gap: 10px;
-	padding: 5px;
+	padding: $GAME_AREA_PADDING;
 
 	#left-zones {
 		grid-column: 1;
@@ -255,8 +260,8 @@ html {
 		#river,
 		.corruptionPanel > .corruption-slots {
 			display: grid;
-			grid-template-columns: 28px repeat(6, $CARD_WIDTH 28px);
-			gap: 8px;
+			grid-template-columns: $RIVER_TRACK_SLOT_WIDTH repeat($RIVER_CARD_COUNT, $CARD_WIDTH $RIVER_TRACK_SLOT_WIDTH);
+			gap: $RIVER_COLUMN_GAP;
 		}
 
 		&.reversed {
@@ -1000,8 +1005,8 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	display: none;
 }
 
-@media (any-pointer: coarse), (hover: none) {
-	html #custom-game-area .cstm-player-hand .hand-stock.floating {
+html.san-compact-layout {
+	#custom-game-area .cstm-player-hand .hand-stock.floating {
 		left: 0;
 		right: 0;
 		max-height: none;
@@ -1017,7 +1022,7 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 		}
 	}
 
-	html #custom-game-area .cstm-player-hand .hand-stock {
+	#custom-game-area .cstm-player-hand .hand-stock {
 		display: grid;
 		grid-template-columns: repeat($HAND_COLUMN_COUNT, $CARD_WIDTH);
 		grid-auto-rows: calc($CARD_HEIGHT - 150px);
@@ -1040,18 +1045,18 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 		}
 	}
 
-	html #custom-game-area .cstm-player-hand .player-resources {
+	#custom-game-area .cstm-player-hand .player-resources {
 		margin-top: 8px;
 	}
 }
 
-@media (width < $HAND_COLUMNS_WIDTH) and (any-pointer: coarse), (width < $HAND_COLUMNS_WIDTH) and (hover: none) {
-	html #custom-game-area .cstm-player-hand .hand-stock.floating {
+@media (width < $HAND_COLUMNS_WIDTH) {
+	html.san-compact-layout #custom-game-area .cstm-player-hand .hand-stock.floating {
 		bottom: calc((env(safe-area-inset-bottom, 0px) - 15px) / var(--bga-game-zoom, 1));
 	}
 }
 
-@media (orientation: portrait) and (any-pointer: coarse), (orientation: portrait) and (hover: none) {
+html.san-compact-layout {
 	#custom-game-area .portrait-crossing-costs {
 		display: block;
 		position: absolute;
@@ -1068,7 +1073,7 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 		}
 	}
 
-	.propaganda-marker[data-crossing-cost]::after {
+	#custom-game-area .propaganda-marker[data-crossing-cost]::after {
 		display: none;
 	}
 
@@ -1077,7 +1082,7 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 		display: none !important;
 	}
 
-	html #custom-game-area .cstm-player-hand .hand-stock {
+	#custom-game-area .cstm-player-hand .hand-stock {
 		grid-template-rows: 60px;
 
 		> .card,
