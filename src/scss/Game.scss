@@ -114,6 +114,7 @@ html {
 		}
 	}
 
+
 	.propaganda-marker[data-crossing-cost] {
 		position: relative;
 
@@ -745,6 +746,7 @@ svg {
 	}
 }
 
+
 @media (any-pointer: coarse), (hover: none) {
 	.css-icon.card-info,
 	.css-icon.card-info-small {
@@ -992,6 +994,12 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	display: none;
 }
 
+#custom-game-area .portrait-corruption-icon,
+#custom-game-area .portrait-corrupt-button,
+#custom-game-area .portrait-crossing-costs {
+	display: none;
+}
+
 @media (any-pointer: coarse), (hover: none) {
 	html #custom-game-area .cstm-player-hand .hand-stock.floating {
 		left: 0;
@@ -1035,6 +1043,27 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 }
 
 @media (orientation: portrait) and (any-pointer: coarse), (orientation: portrait) and (hover: none) {
+	#custom-game-area .portrait-crossing-costs {
+		display: block;
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		pointer-events: none;
+		overflow: visible;
+
+		> svg {
+			width: 38px;
+			height: 34px;
+			overflow: hidden;
+		}
+	}
+
+	.propaganda-marker[data-crossing-cost]::after {
+		display: none;
+	}
+
+
 	.play-type-button {
 		display: none !important;
 	}
@@ -1199,7 +1228,7 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	}
 
 	#custom-game-area #central-line {
-		grid-template-columns: 70px $CARD_WIDTH 70px;
+		grid-template-columns: 26px $CARD_WIDTH 26px;
 		gap: 0;
 		align-items: stretch;
 
@@ -1255,33 +1284,6 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 			margin: 0;
 		}
 
-		.propaganda-marker[data-crossing-cost]::after {
-			left: calc(100% + 2px);
-			top: 50%;
-			transform: translateY(-50%);
-			width: 24px;
-			height: 25px;
-			padding: 0 0 7px;
-			background: white;
-			clip-path: polygon(0 0, 100% 0, 50% 100%);
-		}
-
-		.propaganda-marker[data-player-no='2'][data-crossing-cost]::after {
-			padding: 7px 0 0;
-			clip-path: polygon(50% 0, 100% 100%, 0 100%);
-		}
-
-		&.reversed {
-			.propaganda-marker[data-player-no='1'][data-crossing-cost]::after {
-				padding: 7px 0 0;
-				clip-path: polygon(50% 0, 100% 100%, 0 100%);
-			}
-
-			.propaganda-marker[data-player-no='2'][data-crossing-cost]::after {
-				padding: 0 0 7px;
-				clip-path: polygon(0 0, 100% 0, 50% 100%);
-			}
-		}
 
 		.corruptionPanel {
 			grid-row: 2 !important;
@@ -1304,32 +1306,71 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 			}
 
 			.corruption-marker {
-				top: 0 !important;
-				left: var(--corruption-card-offset);
+				top: 6px !important;
+				left: 0;
+				width: 26px;
+				height: 26px;
 				transform: none;
 
 				&:nth-child(2) {
+					top: 36px !important;
 					left: 0;
 				}
 
+				> .card,
+				> .bga-cards_card {
+					display: none;
+				}
+
 				&.selectable:not([data-occupied])::before {
-					inset: 0 auto 0 0;
-					width: var(--corruption-card-offset);
-					height: auto;
+					display: none;
+				}
+
+				&[data-occupied] > .portrait-corruption-icon {
+					display: block;
+					width: 24px;
+					height: 24px;
+					filter: drop-shadow(0 1px 2px #000) !important;
+				}
+
+				&.selectable:not([data-occupied]) > .portrait-corrupt-button {
+					display: flex;
+					align-items: center;
+					justify-content: center;
+					position: relative;
+					width: 26px;
+					height: 30px;
+					padding: 2px;
+					border: 1px solid #c8ff2f;
+					border-radius: 4px;
+					background: #303437;
+					color: #c8ff2f;
+					cursor: pointer;
+					pointer-events: auto;
+
+					.game-symbol {
+						width: 18px;
+						height: 18px;
+						flex-basis: 18px;
+						filter: none !important;
+					}
+
+					> span:last-child {
+						position: absolute;
+						right: -2px;
+						bottom: -5px;
+						font: bold 18px Arial, sans-serif;
+						text-shadow: 0 1px 2px #000;
+					}
 				}
 			}
 
 			&.below-river .corruption-marker {
-				left: calc(var(--corruption-card-offset) - $CARD_WIDTH);
+				left: 0;
 				transform: none;
 
 				&:nth-child(2) {
-					left: calc(var(--corruption-card-offset) * 2 - $CARD_WIDTH);
-				}
-
-				&.selectable:not([data-occupied])::before {
-					left: auto;
-					right: 0;
+					left: 0;
 				}
 			}
 		}

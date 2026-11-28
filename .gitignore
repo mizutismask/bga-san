@@ -1,5 +1,6 @@
 .vscode
 .history
+.tmp
 node_modules
 package-lock.json
 misc/.~lock.material.ods#

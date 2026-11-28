@@ -39,6 +39,7 @@ export class Game extends BaseGame {
 	}
 
 	public updateProgressionCost(cost: number | null) {
+		this.updateRiverCrossingCosts()
 		const marker = document.getElementById(`propaganda-marker-${this.getPlayerId()}`)
 		if (!marker) return
 		if (cost === null) {
@@ -219,6 +220,14 @@ export class Game extends BaseGame {
 					const marker = document.createElement('div')
 					marker.id = `corruption-${playerId}-${slot * 10 + position}`
 					marker.className = 'corruption-marker'
+					marker.insertAdjacentHTML('beforeend', '<span class="portrait-corruption-icon game-symbol game-symbol-2" aria-hidden="true"></span>')
+					const corruptButton = document.createElement('button')
+					corruptButton.type = 'button'
+					corruptButton.className = 'portrait-corrupt-button'
+					corruptButton.title = _('Corrupt here')
+					corruptButton.setAttribute('aria-label', corruptButton.title)
+					corruptButton.innerHTML = '<span class="game-symbol game-symbol-2" aria-hidden="true"></span><span aria-hidden="true">+</span>'
+					marker.appendChild(corruptButton)
 					pair.appendChild(marker)
 					this.corruptionStocks.set(marker.id, new BgaCards.CardStock<SanCard>(this.cardsManager, marker))
 				}
@@ -232,6 +241,34 @@ export class Game extends BaseGame {
 				}
 			}
 		})
+	}
+
+	private updateRiverCrossingCosts() {
+		if (!this.river) return
+		const players = Object.values(this.gamedatas.players)
+		for (const card of this.river.getCards()) {
+			const front = this.cardsManager.getCardElement(card)?.querySelector<HTMLElement>('.front')
+			if (!front) continue
+			front.querySelector('.portrait-crossing-costs')?.remove()
+			const costs = players.map(player => {
+				const own = document.querySelectorAll(`#corruption-panel-${player.id} .corruption-pair:nth-child(${card.location_arg}) [data-occupied]`).length
+				const opponent = players.find(other => Number(other.id) !== Number(player.id))
+				const opposing = opponent ? document.querySelectorAll(`#corruption-panel-${opponent.id} .corruption-pair:nth-child(${card.location_arg}) [data-occupied]`).length : 0
+				return { player, cost: Math.max(0, Number(card.moveCost) - own + opposing) }
+			})
+			const changed = costs.filter(({ cost }) => cost !== Number(card.moveCost))
+			if (!changed.length) continue
+			const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
+			svg.classList.add('portrait-crossing-costs')
+			svg.setAttribute('viewBox', '0 0 200 279')
+			svg.setAttribute('aria-label', costs.map(({ player, cost }) => `${player.name}: ${cost}`).join(', '))
+			const artwork = this.bga.images.getImgUrl('crossing-costs.png')
+			svg.innerHTML = changed.map(({ player, cost }) => Number(player.playerNo) === 1
+				? `<svg x="0" y="195" width="38" height="34" viewBox="${cost * 38} 0 38 34"><image href="${artwork}" width="342" height="34"/></svg>`
+				: `<svg x="162" y="50" width="38" height="34" viewBox="${cost * 38} 0 38 34" transform="rotate(180 181 67)"><image href="${artwork}" width="342" height="34"/></svg>`
+			).join('')
+			front.appendChild(svg)
+		}
 	}
 
 	private setupPropagandaTrack(gamedatas: SanGamedatas) {
@@ -371,6 +408,7 @@ export class Game extends BaseGame {
 	}
 
 	private setupTooltips() {
+		this.updateRiverCrossingCosts()
 		this.setTooltipToClass('player-turn-order', _('First player'))
 		document.querySelectorAll<HTMLElement>('.corruption-marker').forEach((marker) => {
 			this.setTooltip(
@@ -827,6 +865,9 @@ export class Game extends BaseGame {
 		log('notif_materialMove', args)
 		const discardCards = new Map<string, SanCard[]>()
 		for (const card of args.material as SanCard[]) {
+			if (card.location !== 'river') {
+				this.cardsManager.getCardElement(card)?.querySelector('.portrait-crossing-costs')?.remove()
+			}
 			for (const [locations, prefix] of [
 				[this.gamedatas.corruptedCards, 'corr_'],
 				[this.gamedatas.virusCards, 'virus_']
@@ -906,6 +947,7 @@ export class Game extends BaseGame {
 				await this.playedCards.removeCard(card)
 			}
 		}
+		this.updateRiverCrossingCosts()
 	}
 	/* notif_missionMove(cards: MissionCard[], notif: Notif<NotifMaterialMove>) {
 		const card = cards.at(0)

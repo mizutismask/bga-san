@@ -15,6 +15,7 @@ interface Card {
 	type_arg: number
 }
 interface SanCard extends Card {
+	moveCost: number
 	name: string //translated
 	propaganda: number
 	hacking: number
