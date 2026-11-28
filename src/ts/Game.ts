@@ -227,6 +227,12 @@ export class Game extends BaseGame {
 		})
 		this.river.addCards(gamedatas.river)
 		this.setupPropagandaTrack(gamedatas)
+		const direction = document.createElement('span')
+		direction.className = 'river-direction'
+		direction.title = _('You have to cross the river in this direction')
+		direction.setAttribute('role', 'img')
+		direction.setAttribute('aria-label', direction.title)
+		document.getElementById('river')!.appendChild(direction)
 		const playerOrder = gamedatas.playerOrderWorkingWithSpectators
 		playerOrder.forEach((playerId, index) => {
 			const panel = document.createElement('div')

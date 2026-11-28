@@ -1001,6 +1001,10 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	display: none;
 }
 
+.river-direction {
+	display: none;
+}
+
 #custom-game-area .portrait-corruption-icon,
 #custom-game-area .portrait-corrupt-button,
 #custom-game-area .portrait-crossing-costs {
@@ -1268,6 +1272,19 @@ html.san-compact-layout {
 			border-radius: 3px;
 			padding-inline: 8px;
 			outline: 1px solid rgba(255, 255, 255, 0.8);
+
+			> .river-direction {
+				display: block;
+				grid-column: 1;
+				grid-row: 1;
+				justify-self: center;
+				align-self: center;
+				width: 16px;
+				height: 12px;
+				background: #fff;
+				clip-path: polygon(0 0, 100% 0, 50% 100%);
+				pointer-events: auto;
+			}
 
 			> * {
 				grid-column: 1 !important;
