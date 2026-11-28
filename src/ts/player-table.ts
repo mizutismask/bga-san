@@ -1,6 +1,6 @@
 import { AllVisibleDeck, Deck, HandStock } from '../../bga-cards'
 import { BgaCards } from './libs'
-// import { ResponsiveHandStock } from './cards/responsive-hand-stock'
+import { ResponsiveHandStock } from './cards/responsive-hand-stock'
 import { SanCard, SanGame, SanPlayer } from './types'
 import { CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE, CARD_TYPE_VIRUS } from './constants'
 
@@ -79,8 +79,7 @@ export class PlayerTable {
 		handElement.id = `${container.id}-cards`
 		handArea.appendChild(handElement)
 		handArea.insertAdjacentHTML('beforeend', `<div id="player-resources-${player.id}" class="player-resources cst-block"></div>`)
-		// Use ResponsiveHandStock instead of BgaCards.HandStock to restore the breakpoint settings.
-		this.handStock = new BgaCards.HandStock<SanCard>(this.game.cardsManager, handElement, {
+		this.handStock = new ResponsiveHandStock(this.game.cardsManager, handElement, {
 			sort: (a, b) => colorOrder.indexOf(Number(a.type_arg)) - colorOrder.indexOf(Number(b.type_arg)) || Number(a.type) - Number(b.type) || a.id - b.id,
 			cardOverlap: 44
 		})

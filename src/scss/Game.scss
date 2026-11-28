@@ -985,6 +985,43 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	display: none;
 }
 
+@media (any-pointer: coarse), (hover: none) {
+	html #custom-game-area .cstm-player-hand .hand-stock.floating {
+		left: 0;
+		right: 0;
+		bottom: calc((env(safe-area-inset-bottom, 0px) - 15px) / var(--bga-game-zoom, 1));
+		max-height: none;
+		overflow: visible;
+	}
+
+	html #custom-game-area .cstm-player-hand .hand-stock {
+		display: grid;
+		grid-template-columns: repeat(5, $CARD_WIDTH);
+		grid-auto-rows: calc($CARD_HEIGHT - 150px);
+		gap: 0 8px;
+		justify-content: center;
+		height: auto !important;
+		padding: 0 0 150px;
+		margin: 0;
+
+		> .card {
+			position: relative !important;
+			inset: auto !important;
+			grid-column: var(--hand-type-column);
+			grid-row: var(--hand-type-row);
+			z-index: var(--hand-type-row) !important;
+			margin: 0 !important;
+			transform: none !important;
+			translate: none !important;
+			rotate: none !important;
+		}
+	}
+
+	html #custom-game-area .cstm-player-hand .player-resources {
+		margin-top: 8px;
+	}
+}
+
 @media (orientation: portrait) and (any-pointer: coarse), (orientation: portrait) and (hover: none) {
 	#custom-game-area {
 		grid-template-columns: max-content minmax(0, 1fr);
