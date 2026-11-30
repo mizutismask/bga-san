@@ -127,7 +127,7 @@ export class CardsManager extends CardsManagerBase<SanCard> {
 			setupBackDiv: (card: SanCard, div: HTMLElement) => {
 				this.setFrontBackground(div as HTMLDivElement, 0)
 				if (card.location?.startsWith('corr_')) {
-					div.style.backgroundImage = `url('${game.bga.images.getImgUrl('corrupted-card-back.svg')}')`
+					div.style.backgroundImage = `url('${game.bga.images.getImgUrl('corrupted-card-back-blank.svg')}')`
 					div.style.backgroundPosition = '0 0'
 					div.style.backgroundSize = '100% 100%'
 				}
@@ -158,6 +158,12 @@ export class CardsManager extends CardsManagerBase<SanCard> {
 				contentProvider: (card: SanCard) => card.income > 0
 					? '<br>' + this.game.bga.gameui.format_string_recursive(_('Income: +${amount}'), { amount: card.income })
 					: ''
+			},
+			{
+				title: '',
+				contentProvider: (card: SanCard) => card.moveCost !== 0 ? '<br>' + this.game.bga.gameui.format_string_recursive(
+					_('Original crossing cost: ${amount}'), { amount: card.moveCost }
+				) : ''
 			}
 		]
 	}

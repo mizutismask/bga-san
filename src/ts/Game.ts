@@ -43,10 +43,8 @@ export class Game extends BaseGame {
 		const marker = document.getElementById(`propaganda-marker-${this.getPlayerId()}`)
 		if (!marker) return
 		if (cost === null) {
-			delete marker.dataset.crossingCost
 			marker.removeAttribute('aria-label')
 		} else {
-			marker.dataset.crossingCost = String(cost)
 			marker.setAttribute('aria-label', `${marker.title}: ${this.bga.gameui.format_string(_('Crossing cost: ${cost}'), {
 				cost: String(cost)
 			})}`)
@@ -273,32 +271,59 @@ export class Game extends BaseGame {
 		})
 	}
 
+	private getRiverCrossingCost(card: SanCard, playerId: number): number {
+		const opponent = Object.values(this.gamedatas.players).find(player => Number(player.id) !== playerId)
+		const own = document.querySelectorAll(`#corruption-panel-${playerId} .corruption-pair:nth-child(${card.location_arg}) [data-occupied]`).length
+		const opposing = opponent ? document.querySelectorAll(`#corruption-panel-${opponent.id} .corruption-pair:nth-child(${card.location_arg}) [data-occupied]`).length : 0
+		return Math.max(0, Number(card.moveCost) - own + opposing)
+	}
+
+	private updateCrossableRiverCards(propaganda?: number) {
+		if (!this.river) return
+		const cards = this.river.getCards()
+		cards.forEach(card => this.cardsManager.getCardElement(card)?.classList.remove('river-crossable'))
+		const playerId = this.getPlayerId()
+		const player = this.gamedatas.players[playerId]
+		if (!player) return
+		let remaining = Math.max(0, Number(propaganda ?? this.propagandaCounters.get(playerId)?.getValue() ?? 0))
+		const bySlot = new Map(cards.map(card => [Number(card.location_arg), card]))
+		for (let step = Number(player.propagandaProgress) + 1; step <= 6; step++) {
+			const slot = Number(player.playerNo) === 1 ? step : 7 - step
+			const card = bySlot.get(slot)
+			if (!card) break
+			const cost = this.getRiverCrossingCost(card, playerId)
+			if (cost > remaining) break
+			remaining -= cost
+			this.cardsManager.getCardElement(card)?.classList.add('river-crossable')
+		}
+	}
+
 	private updateRiverCrossingCosts() {
 		if (!this.river) return
 		const players = Object.values(this.gamedatas.players)
+		const belowRiverPlayerId = Number(this.gamedatas.playerOrderWorkingWithSpectators[0])
 		for (const card of this.river.getCards()) {
 			const front = this.cardsManager.getCardElement(card)?.querySelector<HTMLElement>('.front')
 			if (!front) continue
-			front.querySelector('.portrait-crossing-costs')?.remove()
+			front.querySelector('.river-crossing-costs')?.remove()
 			const costs = players.map(player => {
-				const own = document.querySelectorAll(`#corruption-panel-${player.id} .corruption-pair:nth-child(${card.location_arg}) [data-occupied]`).length
-				const opponent = players.find(other => Number(other.id) !== Number(player.id))
-				const opposing = opponent ? document.querySelectorAll(`#corruption-panel-${opponent.id} .corruption-pair:nth-child(${card.location_arg}) [data-occupied]`).length : 0
-				return { player, cost: Math.max(0, Number(card.moveCost) - own + opposing) }
+				const cost = this.getRiverCrossingCost(card, Number(player.id))
+				return { player, cost }
 			})
-			const changed = costs.filter(({ cost }) => cost !== Number(card.moveCost))
-			if (!changed.length) continue
+			const displayed = costs.filter(({ cost }) => cost !== Number(card.moveCost))
+			if (!displayed.length) continue
 			const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
-			svg.classList.add('portrait-crossing-costs')
+			svg.classList.add('river-crossing-costs')
 			svg.setAttribute('viewBox', '0 0 200 279')
 			svg.setAttribute('aria-label', costs.map(({ player, cost }) => `${player.name}: ${cost}`).join(', '))
 			const artwork = this.bga.images.getImgUrl('crossing-costs.png')
-			svg.innerHTML = changed.map(({ player, cost }) => Number(player.playerNo) === 1
+			svg.innerHTML = displayed.map(({ player, cost }) => Number(player.id) === belowRiverPlayerId
 				? `<svg x="0" y="195" width="38" height="34" viewBox="${cost * 38} 0 38 34"><image href="${artwork}" width="342" height="34"/></svg>`
 				: `<svg x="162" y="50" width="38" height="34" viewBox="${cost * 38} 0 38 34" transform="rotate(180 181 67)"><image href="${artwork}" width="342" height="34"/></svg>`
 			).join('')
 			front.appendChild(svg)
 		}
+		this.updateCrossableRiverCards()
 	}
 
 	private setupPropagandaTrack(gamedatas: SanGamedatas) {
@@ -388,6 +413,7 @@ export class Game extends BaseGame {
 					updateCounter(value)
 					updatePosition(value)
 					player.propagandaProgress = value
+					if (Number(playerId) === this.getPlayerId()) this.updateCrossableRiverCards()
 					const progress = document.getElementById(`victory-propaganda-${playerId}`)
 					if (progress) progress.textContent = String(value)
 				}
@@ -483,7 +509,16 @@ export class Game extends BaseGame {
 				playerId
 			})
 			this.setTooltip(`${name}-counter-${player.id}-wrapper`, label)
-			if (name === 'propaganda') this.propagandaCounters.set(playerId, counter)
+			if (name === 'propaganda') {
+				this.propagandaCounters.set(playerId, counter)
+				for (const method of ['setValue', 'toValue'] as const) {
+					const updateCounter = counter[method].bind(counter)
+					counter[method] = (value: number) => {
+						updateCounter(value)
+						this.updateCrossableRiverCards(value)
+					}
+				}
+			}
 			this.mainCounters.set(name, counter)
 		})
 	}
@@ -896,7 +931,7 @@ export class Game extends BaseGame {
 		const discardCards = new Map<string, SanCard[]>()
 		for (const card of args.material as SanCard[]) {
 			if (card.location !== 'river') {
-				this.cardsManager.getCardElement(card)?.querySelector('.portrait-crossing-costs')?.remove()
+				this.cardsManager.getCardElement(card)?.querySelector('.river-crossing-costs')?.remove()
 			}
 			for (const [locations, prefix] of [
 				[this.gamedatas.corruptedCards, 'corr_'],

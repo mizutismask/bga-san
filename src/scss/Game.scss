@@ -119,34 +119,6 @@ html {
 			}
 		}
 	}
-
-
-	.propaganda-marker[data-crossing-cost] {
-		position: relative;
-
-		&::after {
-			content: attr(data-crossing-cost);
-			position: absolute;
-			left: 50%;
-			top: 100%;
-			transform: translateX(-45%);
-			width: 25px;
-			height: 24px;
-			box-sizing: border-box;
-			padding-right: 8px;
-			display: flex;
-			align-items: center;
-			justify-content: center;
-			background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 28' preserveAspectRatio='none'%3E%3Cpath fill='white' d='M0 3Q0 0 2.6 1.5L21.4 12.5Q24 14 21.4 15.5L2.6 26.5Q0 28 0 25Z'/%3E%3C/svg%3E")
-				center / 100% 100% no-repeat;
-			color: #559dcc;
-			font-size: 13px;
-			font-weight: bold;
-			text-shadow: none;
-			pointer-events: none;
-		}
-	}
-
 	.propaganda-marker[id^='propaganda-marker-'] {
 		outline: 2px solid #fff;
 		outline-offset: -2px;
@@ -293,7 +265,8 @@ html {
 		}
 
 		.corruptionPanel {
-			--corruption-card-offset: 35px;
+			// The triangle tip is 37px from the edge in the original card artwork.
+			--corruption-card-offset: calc(37px * #{$cardSizeModifier});
 			grid-column: 1;
 			align-self: stretch;
 
@@ -1007,9 +980,39 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 }
 
 #custom-game-area .portrait-corruption-icon,
-#custom-game-area .portrait-corrupt-button,
-#custom-game-area .portrait-crossing-costs {
+#custom-game-area .portrait-corrupt-button {
 	display: none;
+}
+
+#custom-game-area .river-crossing-costs {
+	display: block;
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+	overflow: visible;
+
+	> svg {
+		width: 38px;
+		height: 34px;
+		overflow: hidden;
+	}
+}
+
+#river .river-crossable .front::after {
+	content: '';
+	position: absolute;
+	left: 22%;
+	top: 76%;
+	width: 6px;
+	height: 6px;
+	transform: translateY(-50%);
+	z-index: 2;
+	border-radius: 50%;
+	background: #65a5d2;
+	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
+	pointer-events: none;
 }
 
 html.san-compact-layout {
@@ -1070,25 +1073,6 @@ html.san-compact-layout {
 		grid-row: 2;
 	}
 
-	#custom-game-area .portrait-crossing-costs {
-		display: block;
-		position: absolute;
-		inset: 0;
-		width: 100%;
-		height: 100%;
-		pointer-events: none;
-		overflow: visible;
-
-		> svg {
-			width: 38px;
-			height: 34px;
-			overflow: hidden;
-		}
-	}
-
-	#custom-game-area .propaganda-marker[data-crossing-cost]::after {
-		display: none;
-	}
 
 
 	.play-type-button {
