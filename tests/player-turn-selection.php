@@ -17,6 +17,9 @@ namespace Bga\Games\San {
         public object $globals;
         public object $cardManager;
         public object $contextManager;
+        public object $propagandaCounter;
+        public object $hackingCounter;
+        public object $corruptionCounter;
         public function getPropagandaCost(int $playerId): int { return 3; }
     }
     class DeckManager {
@@ -221,6 +224,19 @@ namespace {
     $state->actForceRemainingCards(1);
     check($game->cardManager->calls === [[1, 1]], 'Forcing must play only playable material cards');
     check(array_column($game->cardManager->hand, 'id') === [2], 'Unplayable cards must stay in hand');
+
+    foreach ([Constants::CARD_TYPE_PROPAGANDA => true, Constants::ACTION_DRAW => false] as $action => $expected) {
+        [$state, $game] = setupSelection([]);
+        $card = makeCard(10, 2, true);
+        $card->draw = 2;
+        $game->cardManager->played = [$card];
+        $game->propagandaCounter = $game->hackingCounter = $game->corruptionCounter = new stdClass();
+        $game->contextManager->logs = [[
+            'player' => 1, 'resolved' => false, 'param1' => 10,
+            'param3' => json_encode([[$action, 2]]),
+        ]];
+        check(isset($game->cardManager->getCancelablePlayedCards(1)[10]) === $expected, 'Cancellation must follow the chosen effect, not the printed draw alternative');
+    }
 
     echo "Server selection tests passed: previews, selectable cards, bulk selection, choices, validation and immediate effects.\n";
 }

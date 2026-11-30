@@ -288,7 +288,7 @@ class CardManager extends DeckManager {
             }
             // Recorded actions identify reversible choices and per-card effects.
             if (
-                $effectCard->draw || $effectCard->destroyCards
+                ($effectCard->draw && $context === null) || $effectCard->destroyCards
                 || in_array($effectCard->specialEffect, [Constants::SPECIAL_EFFECT_CORRUPT_FROM_HAND, Constants::SPECIAL_EFFECT_PLAY_FROM_DISCARD], true)
                 || ($effectCard->specialEffect && $context === null && !in_array($effectCard->specialEffect, [Constants::SPECIAL_EFFECT_COPY_PLAYED_CARD, Constants::SPECIAL_EFFECT_COPY_RIVER_CARD], true))
             ) {
