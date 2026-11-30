@@ -151,18 +151,20 @@ export class CardsManager extends CardsManagerBase<SanCard> {
 			},
 			{
 				title: "",
-				contentProvider: (card: SanCard) => this.game.bga.gameui.format_string_recursive(_('Cost: ${amount}'), { amount: card.cost })
-			},
-			{
-				title: '',
-				contentProvider: (card: SanCard) => card.income > 0
-					? '<br>' + this.game.bga.gameui.format_string_recursive(_('Income: +${amount}'), { amount: card.income })
+				contentProvider: (card: SanCard) => card.cost !== 0
+					? '<br>' + this.game.bga.gameui.format_string(_('Cost: ${amount}'), { amount: String(card.cost) })
 					: ''
 			},
 			{
 				title: '',
-				contentProvider: (card: SanCard) => card.moveCost !== 0 ? '<br>' + this.game.bga.gameui.format_string_recursive(
-					_('Original crossing cost: ${amount}'), { amount: card.moveCost }
+				contentProvider: (card: SanCard) => card.income > 0
+					? '<br>' + this.game.bga.gameui.format_string(_('Income: +${amount}'), { amount: String(card.income) })
+					: ''
+			},
+			{
+				title: '',
+				contentProvider: (card: SanCard) => card.moveCost !== 0 ? '<br>' + this.game.bga.gameui.format_string(
+					_('Original crossing cost: ${amount}'), { amount: String(card.moveCost) }
 				) : ''
 			}
 		]
@@ -174,7 +176,7 @@ export class CardsManager extends CardsManagerBase<SanCard> {
 		}
 
 		const effects: string[] = []
-		const amount = (text: string, value: number) => this.game.bga.gameui.format_string_recursive(text, { amount: value })
+		const amount = (text: string, value: number) => this.game.bga.gameui.format_string(text, { amount: String(value) })
 		switch (Number(card.specialEffect)) {
 			case 3:
 				effects.push(_('Gain 1 Propaganda for each Propaganda card you played this turn (including this one)'))
