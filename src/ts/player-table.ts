@@ -1,6 +1,7 @@
-import { AllVisibleDeck, Deck, HandStock } from '../../bga-cards'
+import { Deck, HandStock } from '../../bga-cards'
 import { BgaCards } from './libs'
 import { ResponsiveHandStock } from './cards/responsive-hand-stock'
+import { PopoverDeck } from './cards/popover-deck'
 import { SanCard, SanGame, SanPlayer } from './types'
 import { CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_HARDWARE, CARD_TYPE_VIRUS, getCardTypeName } from './constants'
 
@@ -13,7 +14,7 @@ export class PlayerTable {
 	public playerDeckElement?: HTMLDivElement
 	public playerDeck?: Deck<SanCard>
 	public playerDiscardElement?: HTMLDivElement
-	public playerDiscard?: AllVisibleDeck<SanCard>
+	public playerDiscard?: PopoverDeck
 
 	constructor(
 		private game: SanGame,
@@ -113,17 +114,18 @@ export class PlayerTable {
 		this.playerDiscardElement = document.getElementById(`player-discard-${player.id}`) as HTMLDivElement
 		const discardToggle = document.getElementById(`player-discard-toggle-${player.id}`) as HTMLButtonElement
 		discardToggle.addEventListener('click', () => {
-			const open = this.playerDiscardElement!.classList.toggle('open')
-			this.playerDiscard!.setOpened(open)
-			discardToggle.setAttribute('aria-expanded', String(open))
-			discardToggle.setAttribute('aria-label', open ? _('Hide discard cards') : _('Show discard cards'))
+			this.playerDiscard!.setOpened(discardToggle.getAttribute('aria-expanded') !== 'true')
 		})
 		const discardCounterId = `player-discard-counter-${player.id}`
-		// AllVisibleDeck retains and counts real cards; it has no Deck.setCardNumber API or fake top card.
-		this.playerDiscard = new BgaCards.AllVisibleDeck<SanCard>(this.game.cardsManager, this.playerDiscardElement, {
-			counter: { show: true, position: 'bottom-right', size: 6, counterId: discardCounterId },
-			direction: window.matchMedia('(orientation: landscape) and (min-width: 2300px)').matches ? 'horizontal' : 'vertical'
+		this.playerDiscard = new PopoverDeck(this.game, this.playerDiscardElement, {
+			showHeader: false,
+			counter: { show: true, position: 'bottom-right', size: 6, counterId: discardCounterId }
 		})
+		discardToggle.setAttribute('aria-controls', `${this.playerDiscardElement.id}-popover`)
+		this.playerDiscard.onOpenChange = open => {
+			discardToggle.setAttribute('aria-expanded', String(open))
+			discardToggle.setAttribute('aria-label', open ? _('Hide discard cards') : _('Show discard cards'))
+		}
 		this.playerDiscard.addCards(player.discardCards ?? [], { initialSide: 'front', finalSide: 'front' })
 		const discardCounter = new ebg.counter()
 		discardCounter.create(discardCounterId, {

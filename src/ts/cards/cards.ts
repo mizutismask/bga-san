@@ -17,16 +17,17 @@ const VIRUS_SLOT_POSITIONS: Record<number, [number, number][]> = {
 	7: [[28, 83], [33, 61.5], [27, 40], [38, 18], [71, 23], [75, 46], [68.5, 68]]
 }
 
-const setupFrontDiv = (game: SanGame) => (card: SanCard, div: HTMLElement) => {
+const setupFrontDiv = (game: SanGame, idPrefix: string) => (card: SanCard, div: HTMLElement) => {
 	game.cardsManager.setFrontBackground(div as HTMLDivElement, card.type)
-	const choicesId = `${game.cardsManager.getId(card)}-choices`
-	const textId = `${game.cardsManager.getId(card)}-text`
+	const cardId = `${idPrefix}${card.id}`
+	const choicesId = `${cardId}-choices`
+	const textId = `${cardId}-text`
 
 	div.querySelectorAll('.virus-slot').forEach(slot => slot.remove())
 	const virusPositions = VIRUS_SLOT_POSITIONS[card.virusSpaces] ?? []
 	virusPositions.forEach(([left, top], index) => {
 		const slot = document.createElement('div')
-		slot.id = `${game.cardsManager.getId(card)}-virus-slot-${index + 1}`
+		slot.id = `${cardId}-virus-slot-${index + 1}`
 		slot.className = 'virus-slot'
 		slot.dataset.slot = `${index + 1}`
 		slot.style.left = `${left}%`
@@ -35,7 +36,7 @@ const setupFrontDiv = (game: SanGame) => (card: SanCard, div: HTMLElement) => {
 	})
 
 	//add help
-	const helpId = `${game.cardsManager.getId(card)}-front-info`
+	const helpId = `${cardId}-front-info`
 	div.querySelector('.card-info')?.remove()
 	if (!$(helpId)) {
 		const info: HTMLDivElement = document.createElement('div')
@@ -110,13 +111,13 @@ const setupFrontDiv = (game: SanGame) => (card: SanCard, div: HTMLElement) => {
 }
 
 export class CardsManager extends CardsManagerBase<SanCard> {
-	constructor(public game: SanGame) {
+	constructor(public game: SanGame, idPrefix = 'san-card-', animationManager = game.animationManager) {
 		super({
-			animationManager: game.animationManager,
+			animationManager,
 			type: 'card',
-			getId: (card) => `san-card-${card.id}`,
+			getId: (card) => `${idPrefix}${card.id}`,
 			isCardVisible: (card) => card.type !== undefined && !card.location?.startsWith('corr_'),
-			setupFrontDiv: setupFrontDiv(game),
+			setupFrontDiv: setupFrontDiv(game, idPrefix),
 			setupDiv: (card: SanCard, div: HTMLElement) => {
 				div.classList.add('san-card')
 				div.classList.toggle('has-choices', card.chooseOne)

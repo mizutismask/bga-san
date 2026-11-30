@@ -1,0 +1,60 @@
+.card-stock.popover-deck {
+	position: relative;
+	width: calc(var(--width) + 12px);
+	height: calc(var(--height) + 12px);
+	cursor: pointer;
+
+	> .bga-cards_card {
+		position: absolute;
+		left: min(12px, calc(var(--order) * var(--horizontal-shift)));
+		top: min(12px, calc(var(--order) * var(--vertical-shift)));
+		margin: 0;
+	}
+
+	&:focus-visible {
+		outline: 2px solid white;
+		outline-offset: 3px;
+	}
+}
+
+.discard-popover {
+	position: fixed;
+	inset: auto;
+	margin: 0;
+	padding: 12px;
+	box-sizing: border-box;
+	width: max-content;
+	max-width: min(900px, calc(100vw - 24px));
+	max-height: calc(100dvh - 24px);
+	overflow: auto;
+	overscroll-behavior: contain;
+	border: 1px solid rgba(255, 255, 255, 0.8);
+	border-radius: 8px;
+	background: #303437;
+	color: white;
+	box-shadow: 0 6px 24px #0008;
+	z-index: 1100;
+
+	.discard-popover-header {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 12px;
+		margin-bottom: 10px;
+
+		button {
+			width: 28px;
+			height: 28px;
+			padding: 0;
+			border: 0;
+			background: transparent;
+			color: inherit;
+			font-size: 24px;
+			cursor: pointer;
+		}
+	}
+
+	.discard-popover-cards {
+		gap: 8px;
+	}
+}

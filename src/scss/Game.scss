@@ -3,6 +3,7 @@
 @use 'playerboards';
 @use 'bga-hacks';
 @use 'player-table';
+@use 'popover-deck';
 @use '../ts/libs/help-manager/bga-help';
 @use 'GameVars' as vars;
 @use 'punches';
@@ -41,7 +42,7 @@ html #custom-game-area .cstm-player-hand {
 		}
 	}
 
-	.player-discard.all-visible-deck {
+	.player-discard.popover-deck {
 		position: relative;
 		min-width: $CARD_WIDTH;
 		min-height: $CARD_HEIGHT;
