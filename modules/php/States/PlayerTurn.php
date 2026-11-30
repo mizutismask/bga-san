@@ -64,7 +64,42 @@ class PlayerTurn extends GameState {
             'selectionCounters' => $this->game->cardManager->getCounterTotals($activePlayerId, $selected),
             'canPlaySelected' => !empty($selected) && !array_filter($selected, fn($card) => $card->chooseOne && !$card->choice),
             'playAllTypes' => array_values(array_unique(array_column($bulkPlayableCards, 'type_arg'))),
+            'forceRemainingType' => $this->getForceRemainingType($activePlayerId),
         ];
+    }
+
+    private function getForceRemainingType(int $playerId): ?int {
+        $cards = $this->getPossibleCards($playerId);
+        if (!$cards || array_filter($cards, fn($card) => $card->type_arg !== Constants::CARD_TYPE_HARDWARE || !$card->chooseOne)) {
+            return null;
+        }
+        $choiceTypes = [1 => Constants::CARD_TYPE_PROPAGANDA, 2 => Constants::CARD_TYPE_HACKING, 3 => Constants::CARD_TYPE_CORRUPTION];
+        $types = [];
+        foreach ($this->game->cardManager->getPlayedCards($playerId, true) as $card) {
+            $type = $card->type_arg === Constants::CARD_TYPE_HARDWARE
+                ? ($choiceTypes[$card->choice ?? 0] ?? null)
+                : $card->type_arg;
+            if (in_array($type, self::RESTRICTED_CARD_TYPES, true)) {
+                $types[$type] = true;
+            }
+        }
+        return count($types) === 1 ? array_key_first($types) : null;
+    }
+
+    #[PossibleAction]
+    public function actForceRemainingCards(int $activePlayerId) {
+        $type = $this->getForceRemainingType($activePlayerId);
+        if ($type === null) {
+            throw new UserException(clienttranslate('You cannot force the remaining cards to one type'));
+        }
+        $choice = match ($type) {
+            Constants::CARD_TYPE_PROPAGANDA => 1,
+            Constants::CARD_TYPE_HACKING => 2,
+            Constants::CARD_TYPE_CORRUPTION => 3,
+        };
+        $cards = $this->getPossibleCards($activePlayerId);
+        $this->actSelectCards(array_column($cards, 'id'), array_fill(0, count($cards), $choice), $activePlayerId);
+        return $this->actPlaySelected($activePlayerId);
     }
 
     private function getSelectedCards(int $playerId): array {

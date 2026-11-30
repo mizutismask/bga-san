@@ -830,6 +830,12 @@ svg {
 	}
 }
 
+#buttonForceRemaining .game-symbol {
+	width: 18px;
+	height: 17.7px;
+	flex-basis: 18px;
+}
+
 .log-resource-icon {
 	width: 30px;
 	height: 29.53125px;
@@ -848,7 +854,7 @@ svg {
 html:not([data-theme='dark'])
 	.game-symbol:not(.game-symbol-14):not(.log-resource-icon):not(.player-board .counter .game-symbol):not(
 		.player-resources .game-symbol
-	):not(.card-choice-panel .game-symbol):not(.play-type-button .game-symbol) {
+	):not(.card-choice-panel .game-symbol):not(.play-type-button .game-symbol):not(#buttonForceRemaining .game-symbol) {
 	filter: brightness(0.2);
 }
 
@@ -865,6 +871,7 @@ html[data-theme='dark'] {
 	.player-resources .game-symbol-#{$icon},
 	.card-choice-panel .game-symbol-#{$icon},
 	.play-type-button .game-symbol-#{$icon},
+	#buttonForceRemaining .game-symbol-#{$icon},
 	.log-resource-icon.game-symbol-#{$icon} {
 		background-image: none;
 		position: relative;

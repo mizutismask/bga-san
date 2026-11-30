@@ -112,6 +112,15 @@ export class PlayerTurn {
 			)
 		}
 
+		if (args.forceRemainingType !== null) {
+			const type = `<span class="game-symbol game-symbol-${resourceIcons[args.forceRemainingType]}" aria-hidden="true"></span>`
+			this.bga.statusBar.addActionButton(
+				this.bga.gameui.format_string(_('Force all remaining cards to ${type}'), { type }),
+				() => this.game.takeAction('actForceRemainingCards'),
+				{ id: 'buttonForceRemaining', color: 'secondary' }
+			)
+		}
+
 		if (args.canPass) {
 			this.bga.statusBar.addActionButton(_('End my turn'), () => this.game.takeAction('actPass'), {
 				id: 'buttonPass',

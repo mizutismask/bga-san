@@ -192,5 +192,35 @@ namespace {
     check($state->actPlaySelected(1) === ImmediateAction::class, 'The last queued card must still resolve its immediate effect');
     check($game->globals->get('pendingSelectedCards') === null, 'The queue must be cleared before the last immediate effect');
 
+    foreach ([2 => 1, 3 => 2, 1 => 3] as $type => $choice) {
+        [$state, $game] = setupSelection([makeCard(1, 4, true), makeCard(2, 4, true)]);
+        $game->cardManager->played = [makeCard(10, $type), makeCard(11, 5)];
+        check($state->getArgs(1)['forceRemainingType'] === $type, 'A single played resource color must enable forcing material cards');
+        $state->actForceRemainingCards(1);
+        check($game->cardManager->calls === [[1, $choice], [2, $choice]], 'Every material card must be played with the matching choice');
+        check(!$game->cardManager->hand, 'Forcing must play the entire remaining hand');
+    }
+    foreach ([[], [makeCard(10, 2), makeCard(11, 3)]] as $played) {
+        [$state, $game] = setupSelection([makeCard(1, 4, true)]);
+        $game->cardManager->played = $played;
+        check($state->getArgs(1)['forceRemainingType'] === null, 'No resource color or mixed colors must hide forcing');
+        try {
+            $state->actForceRemainingCards(1);
+            throw new RuntimeException('Invalid forcing should be rejected');
+        } catch (UserException) {
+            check(!$game->cardManager->calls, 'Invalid forcing must not play cards');
+        }
+    }
+    [$state, $game] = setupSelection([makeCard(1, 4, true), makeCard(2, 2)]);
+    $game->cardManager->played = [makeCard(10, 2)];
+    check($state->getArgs(1)['forceRemainingType'] === null, 'Playable non-material cards must hide forcing');
+
+    [$state, $game] = setupSelection([makeCard(1, 4, true), makeCard(2, 3)]);
+    $game->cardManager->played = [makeCard(10, 2)];
+    check($state->getArgs(1)['forceRemainingType'] === 2, 'Unplayable non-material cards must not hide forcing');
+    $state->actForceRemainingCards(1);
+    check($game->cardManager->calls === [[1, 1]], 'Forcing must play only playable material cards');
+    check(array_column($game->cardManager->hand, 'id') === [2], 'Unplayable cards must stay in hand');
+
     echo "Server selection tests passed: previews, selectable cards, bulk selection, choices, validation and immediate effects.\n";
 }

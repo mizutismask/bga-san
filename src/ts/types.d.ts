@@ -122,6 +122,7 @@ interface PlayerTurnArgs {
 	selectionCounters: ResourceCounters
 	canPlaySelected: boolean
 	playAllTypes: number[]
+	forceRemainingType: number | null
 	propagandaCost: number
 	canResetTurn: boolean
 	canPass: boolean
