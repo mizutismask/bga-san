@@ -34,6 +34,10 @@
 		padding: 1px 8px 1px 1px;
 		background: rgb(255 255 255 / 69%);
 
+		.income-counter {
+			position: relative;
+		}
+
 		.counter > span {
 			padding: 0;
 			margin-left: -3px;
