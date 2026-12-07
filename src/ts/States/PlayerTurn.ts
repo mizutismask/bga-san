@@ -12,6 +12,7 @@ export class PlayerTurn {
 	constructor(private game: Game, private bga: Bga<SanPlayer, Gamedatas<SanPlayer>>) {}
 
 	onEnteringState(args: PlayerTurnArgs, isCurrentPlayerActive: boolean) {
+		isCurrentPlayerActive = isCurrentPlayerActive && !this.game.isAnyTypeOfReplay()
 		this.active = isCurrentPlayerActive
 		this.game.updateProgressionCost(isCurrentPlayerActive ? args.propagandaCost : null)
 		for (const [typeArg, button] of Object.entries(this.game.playerTables[this.game.getPlayerId()]?.playAllButtons ?? {})) {

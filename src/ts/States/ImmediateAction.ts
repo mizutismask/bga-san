@@ -13,7 +13,7 @@ export class ImmediateAction {
 	) {}
 
 	onEnteringState(args: ImmediateActionArgs, isCurrentPlayerActive: boolean) {
-		if (!isCurrentPlayerActive) return
+		if (!isCurrentPlayerActive || this.game.isAnyTypeOfReplay()) return
 		const copyCards = args._private?.copyCards ?? []
 		if (copyCards.length) {
 			const copyFromRiver = args._private?.copyFromRiver ?? false

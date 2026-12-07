@@ -56,6 +56,7 @@ export class Game extends BaseGame {
 		action: string,
 		data: { cardId: number; choice: number }
 	): Promise<void> {
+		if (this.isAnyTypeOfReplay()) return
 		if (card.chooseOne && data.choice === 0) {
 			const anchor = this.cardsManager.getCardElement(card)
 			if (anchor) this.choicePanel.open(card, anchor, choice => {

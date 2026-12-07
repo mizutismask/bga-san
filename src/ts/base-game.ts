@@ -431,14 +431,14 @@ export abstract class BaseGame {
 	 * Detect if spectator or replay
 	 */
 	public isReadOnly() {
-		return !this.isNotSpectator || typeof this.gameui.g_replayFrom != 'undefined' || this.gameui.g_archive_mode
+		return !this.isNotSpectator() || this.isAnyTypeOfReplay()
 	}
 
 	/**
 	 * @returns true for instant replay (during game) or archive mode (after game end)
 	 */
 	public isAnyTypeOfReplay() {
-		return typeof this.gameui.g_replayFrom != 'undefined' || this.gameui.g_archive_mode
+		return typeof g_replayFrom !== 'undefined' || (typeof g_archive_mode !== 'undefined' && g_archive_mode)
 	}
 
 }

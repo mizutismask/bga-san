@@ -29,7 +29,7 @@ function hand(cards, stateArgs = {}) {
   };
   const game = {
     playerTables: { 1: { handStock: stock } }, getPlayerId: () => 1, updateProgressionCost() {},
-    setMainCounterValues: values => counters.push(values), isDiscardEmpty: () => false,
+    setMainCounterValues: values => counters.push(values), isDiscardEmpty: () => false, isAnyTypeOfReplay: () => false,
     takeAction: async (action, data) => { actions.push({ action, data }); },
     playCardWithConfirmation: async (card, action, data) => { actions.push({ action, data }); },
     cardsManager: { getCardElement(card) {
@@ -234,4 +234,16 @@ test('the choice panel leaves card and action clicks to their own handlers', () 
     panel.close();
     Object.assign(global, previous);
   }
+});
+
+test('replay state entry does not open choices or attach action handlers', () => {
+  const cards = [card(1, 2, { chooseOne: true })];
+  const h = hand(cards);
+  h.state.onLeavingState();
+  h.game.isAnyTypeOfReplay = () => true;
+  h.game.choicePanel.open = () => assert.fail('Replay must not open a choice panel');
+  h.state.onEnteringState({ selectedCards: cards, selectableHandCards: cards, playAllTypes: [] }, true);
+  h.click(cards[0], 1);
+  assert.deepEqual(h.actions, []);
+  assert.deepEqual(h.stock.getSelection(), []);
 });
