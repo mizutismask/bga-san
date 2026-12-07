@@ -69,6 +69,7 @@ class ImmediateAction extends GameState {
         } elseif ($card !== null && $card->specialEffect === Constants::SPECIAL_EFFECT_COPY_PLAYED_CARD) {
             $copyCards = array_values(array_filter($this->game->cardManager->getPlayedCards($activePlayerId, true), fn($played) => $played->id !== $this->game->getCardToResolve(true)->id));
         }
+        $copyCards = $this->game->cardManager->filterPlayableCards($copyCards, $activePlayerId);
         foreach ($copyCards as $played) {
             $copyChoices[$played->id] = $played->chooseOne
                 ? ($played->type_arg === Constants::CARD_TYPE_HARDWARE ? 3 : 2)
@@ -80,7 +81,7 @@ class ImmediateAction extends GameState {
                 'copyCards' => $copyCards,
                 'copyFromRiver' => $copyFromRiver,
                 'discardCards' => $card !== null && $card->specialEffect === Constants::SPECIAL_EFFECT_PLAY_FROM_DISCARD
-                    ? array_values($this->game->cardManager->getCardsInLocation($this->game->getPlayerLocation(Constants::MATERIAL_LOCATION_PLAYER_DISCARD, $activePlayerId)))
+                    ? $this->game->cardManager->filterPlayableCards(array_values($this->game->cardManager->getCardsInLocation($this->game->getPlayerLocation(Constants::MATERIAL_LOCATION_PLAYER_DISCARD, $activePlayerId))), $activePlayerId)
                     : [],
             ]],
             "corruptionSlots" => $corruptionSlots,
@@ -193,6 +194,9 @@ class ImmediateAction extends GameState {
         if (($card->chooseOne && ($choice < 1 || $choice > ($card->type_arg === Constants::CARD_TYPE_HARDWARE ? 3 : 2))) || (!$card->chooseOne && $choice !== 0)) {
             throw new UserException(clienttranslate('You must choose which option to play'));
         }
+        if (!$this->game->cardManager->filterPlayableCards([$card], $original->location_arg)) {
+            throw new UserException(clienttranslate('Only one color can be played per turn'));
+        }
         $card->id = $original->id;
         $card->location = $original->location;
         $card->location_arg = $original->location_arg;
@@ -292,7 +296,7 @@ class ImmediateAction extends GameState {
         $card = $this->game->getCardToResolve();
         if ($card !== null && $card->specialEffect === Constants::SPECIAL_EFFECT_PLAY_FROM_DISCARD) {
             $cardToPlay = null;
-            foreach ($this->game->cardManager->getCardsInLocation($this->game->getPlayerLocation(Constants::MATERIAL_LOCATION_PLAYER_DISCARD, $playerId)) as $discardCard) {
+            foreach ($copyArgs['discardCards'] as $discardCard) {
                 if ($cardToPlay === null || $discardCard->cost > $cardToPlay->cost) {
                     $cardToPlay = $discardCard;
                 }

@@ -103,7 +103,29 @@ class CardManager extends DeckManager {
         return $cards;
     }
 
+    public function filterPlayableCards(array $cards, int $playerId, array $selected = []): array {
+        $restricted = [Constants::CARD_TYPE_PROPAGANDA, Constants::CARD_TYPE_HACKING, Constants::CARD_TYPE_CORRUPTION];
+        $played = array_merge(array_values($this->getPlayedCards($playerId, true)), $selected);
+        foreach ($played as $card) {
+            if ($card->specialEffect === Constants::SPECIAL_EFFECT_PLAY_ALL_CARD_TYPES) {
+                return $cards;
+            }
+        }
+        $type = null;
+        foreach ($played as $card) {
+            if (in_array($card->type_arg, $restricted, true)) {
+                $type = $card->type_arg;
+                break;
+            }
+        }
+        return array_values(array_filter($cards, fn($card) => $type === null
+            || !in_array($card->type_arg, $restricted, true) || $card->type_arg === $type));
+    }
+
     public function playCard(SanCard $card, int $choice, int $activePlayerId) {
+        if (!$this->filterPlayableCards([$card], $activePlayerId)) {
+            throw new \Bga\GameFramework\UserException(clienttranslate('Only one color can be played per turn'));
+        }
         $isCopy = isset($this->game->globals->get(Constants::GLB_COPIED_PLAYED_CARDS, [])[$card->id]);
         if (!$isCopy) {
             $revealed = $this->game->globals->get('revealedPlayedCards', []);

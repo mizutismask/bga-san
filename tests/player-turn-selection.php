@@ -96,6 +96,16 @@ namespace {
         }
     }
 
+    // Every source uses the same color restriction, including discard and copy candidates.
+    [$state, $game] = setupSelection([]);
+    $game->cardManager->played = [makeCard(10, Constants::CARD_TYPE_PROPAGANDA)];
+    $candidates = [makeCard(11, Constants::CARD_TYPE_HACKING), makeCard(12, Constants::CARD_TYPE_PROPAGANDA), makeCard(13, Constants::CARD_TYPE_HARDWARE)];
+    check(array_column($game->cardManager->filterPlayableCards($candidates, 1), 'id') === [12, 13], 'Other sources must exclude conflicting colors and allow neutral cards');
+    $game->cardManager->played[] = makeCard(14, Constants::CARD_TYPE_HARDWARE, false, Constants::SPECIAL_EFFECT_PLAY_ALL_CARD_TYPES);
+    check(count($game->cardManager->filterPlayableCards($candidates, 1)) === 3, 'The all-types effect must still unlock every source');
+    $game->cardManager->played = [];
+    check(count($game->cardManager->filterPlayableCards($candidates, 1)) === 3, 'Any source may establish the first color');
+
     rejects([makeCard(1, 2)], [1, 1], [0, 0]);
     rejects([makeCard(1, 2)], [1, 99], [0, 0]);
     rejects([makeCard(1, 2)], [1], []);

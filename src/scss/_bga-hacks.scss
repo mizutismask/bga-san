@@ -57,15 +57,6 @@ $playerQuickNavColor: #cdcec9;
 .inherit-color {
 	color: inherit;
 }
-/*
-//to override star icon everywhere in the result tab
-#pagesection_gameresult .fa-star {
-	@include sunIcon;
-	&::before {
-		content: none;
-	}
-}
-*/
 
 //to change background color of spectator box before player panels
 .roundedbox.player-board.spectator-mode {
@@ -103,4 +94,3 @@ $playerQuickNavColor: #cdcec9;
 .important-msg-negative {
 	background-color: red;
 }
-

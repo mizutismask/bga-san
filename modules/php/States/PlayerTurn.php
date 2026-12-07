@@ -389,30 +389,8 @@ class PlayerTurn extends GameState {
     }
 
     function getPossibleCards(int $activePlayerId, array $selected = []) {
-        $hand = $this->game->cardManager->getPlayerHand($activePlayerId);
-        $playedCards = array_merge(array_values($this->game->cardManager->getPlayedCards($activePlayerId, true)), $selected);
-        foreach ($playedCards as $card) {
-            if ($card->specialEffect === Constants::SPECIAL_EFFECT_PLAY_ALL_CARD_TYPES) {
-                return $hand;
-            }
-        }
-        $playedTypes = array_column($playedCards, 'type_arg');
-        // Only one of Hacking, Corruption and Propaganda may be played in a turn.
-        $playedRestrictedType = null;
-        foreach ($playedTypes as $typeArg) {
-            if (in_array($typeArg, self::RESTRICTED_CARD_TYPES, true)) {
-                $playedRestrictedType = $typeArg;
-                break;
-            }
-        }
-
-        if ($playedRestrictedType === null) {
-            return $hand;
-        }
-
-        return array_values(array_filter(
-            $hand,
-            fn($card) => !in_array($card->type_arg, self::RESTRICTED_CARD_TYPES, true) || $card->type_arg === $playedRestrictedType
-        ));
+        return $this->game->cardManager->filterPlayableCards(
+            $this->game->cardManager->getPlayerHand($activePlayerId), $activePlayerId, $selected
+        );
     }
 }
