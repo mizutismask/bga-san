@@ -19,7 +19,7 @@ export class OpponentHand {
 		this.element.id = 'opponent-hand'
 		this.element.hidden = true
 		this.element.setAttribute('role', 'img')
-		document.getElementById('main-zones')!.prepend(this.element)
+		document.getElementById('custom-game-area')!.prepend(this.element)
 		this.manager = new BgaCards.Manager<CardBack>({
 			animationManager: game.animationManager,
 			getId: card => `opponent-card-back-${card.id}`,
@@ -28,7 +28,10 @@ export class OpponentHand {
 			isCardVisible: () => false,
 			setupBackDiv: (_card, back) => game.cardsManager.setFrontBackground(back, 0)
 		})
-		this.stock = new OpponentHandStock(this.manager, this.element, { fanShaped: true, cardOverlap: 44 })
+		const hand = document.createElement('div')
+		hand.className = 'opponent-hand-cards'
+		this.element.appendChild(hand)
+		this.stock = new OpponentHandStock(this.manager, hand, { fanShaped: true, cardOverlap: 44 })
 		this.stock.setSelectionMode('none')
 		this.setCount(count)
 	}

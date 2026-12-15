@@ -14,6 +14,7 @@ $cardSizeModifier: 0.7;
 $CARD_PIXEL_WIDTH: $BASE_CARD_WIDTH * $cardSizeModifier * 1px;
 $CARD_WIDTH: calc(#{$BASE_CARD_WIDTH}px * $cardSizeModifier); //also change in stock-utils.ts
 $CARD_HEIGHT: calc(#{$BASE_CARD_HEIGHT}px * $cardSizeModifier);
+$OPPONENT_HAND_VISIBLE_FRACTION: 0.3;
 $CARD_RATIO: list.slash($BASE_CARD_WIDTH, $BASE_CARD_HEIGHT);
 $HAND_COLUMN_COUNT: 5;
 $HAND_COLUMN_GAP: 8px;
@@ -151,7 +152,12 @@ html {
 	display: none !important;
 }
 
+html #game_play_area {
+	margin-top: 0px;
+}
+
 #custom-game-area {
+	position: relative;
 	box-sizing: border-box;
 	width: 100%;
 	max-width: 1600px;
@@ -161,15 +167,37 @@ html {
 	align-items: start;
 	gap: 10px;
 	padding: $GAME_AREA_PADDING;
+	padding-top: 0;
 
 	#opponent-hand {
-		position: relative;
-		margin-top: -50px;
+		grid-column: 2;
+		grid-row: 1;
+		min-width: 0;
+		position: absolute;
+		top: 0;
+		right: 0;
+		width: 100%;
 		margin-bottom: 10px;
-		min-height: calc($CARD_HEIGHT + 35px);
-		rotate: 180deg;
+		height: calc($CARD_HEIGHT * $OPPONENT_HAND_VISIBLE_FRACTION);
+		flex-shrink: 0;
+		overflow: hidden;
 		pointer-events: none;
-		&[hidden] { display: none; }
+		.opponent-hand-cards {
+			position: absolute;
+			bottom: 0;
+			width: 100%;
+			height: $CARD_HEIGHT;
+			rotate: 180deg;
+		}
+		&[hidden] {
+			display: none;
+		}
+	}
+
+	&:has(> #opponent-hand:not([hidden])) {
+		#main-zones {
+			padding-top: calc($CARD_HEIGHT * $OPPONENT_HAND_VISIBLE_FRACTION + 20px);
+		}
 	}
 
 	#left-zones {
@@ -241,7 +269,10 @@ html {
 		#river,
 		.corruptionPanel > .corruption-slots {
 			display: grid;
-			grid-template-columns: $RIVER_TRACK_SLOT_WIDTH repeat($RIVER_CARD_COUNT, $CARD_WIDTH $RIVER_TRACK_SLOT_WIDTH);
+			grid-template-columns: $RIVER_TRACK_SLOT_WIDTH repeat(
+					$RIVER_CARD_COUNT,
+					$CARD_WIDTH $RIVER_TRACK_SLOT_WIDTH
+				);
 			gap: $RIVER_COLUMN_GAP;
 		}
 
@@ -733,7 +764,6 @@ svg {
 	}
 }
 
-
 @media (any-pointer: coarse), (hover: none) {
 	.css-icon.card-info,
 	.css-icon.card-info-small {
@@ -865,7 +895,9 @@ svg {
 html:not([data-theme='dark'])
 	.game-symbol:not(.game-symbol-14):not(.log-resource-icon):not(.player-board .counter .game-symbol):not(
 		.player-resources .game-symbol
-	):not(.card-choice-panel .game-symbol):not(.play-type-button .game-symbol):not(#buttonForceRemaining .game-symbol):not(#buttonForceRemainingVirus .game-symbol) {
+	):not(.card-choice-panel .game-symbol):not(.play-type-button .game-symbol):not(
+		#buttonForceRemaining .game-symbol
+	):not(#buttonForceRemainingVirus .game-symbol) {
 	filter: brightness(0.2);
 }
 
@@ -942,6 +974,20 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	#custom-game-area {
 		grid-template-columns: minmax(0, 1fr);
 
+		#opponent-hand {
+			grid-column: 1;
+			width: calc(100% - 130px);
+		}
+
+		&:has(> #opponent-hand:not([hidden])) {
+			#main-zones {
+				padding-top: 0;
+			}
+			#playing-zone {
+				padding-top: calc($CARD_HEIGHT * $OPPONENT_HAND_VISIBLE_FRACTION + 20px);
+			}
+		}
+
 		#left-zones {
 			grid-column: 1;
 			grid-row: 1;
@@ -962,12 +1008,14 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 
 		#playing-zone {
 			flex: 1;
+			margin-top: 20px;
 			width: auto;
 			min-width: 0;
 			min-height: 0;
 		}
 
 		#played-cards {
+			min-height: $CARD_HEIGHT;
 			display: flex;
 			flex-direction: row !important;
 			flex-wrap: wrap !important;
@@ -1112,8 +1160,6 @@ html.san-compact-layout {
 		grid-column: 2;
 		grid-row: 2;
 	}
-
-
 
 	.play-type-button {
 		display: none !important;
@@ -1352,7 +1398,6 @@ html.san-compact-layout {
 			margin: 0;
 		}
 
-
 		.corruptionPanel {
 			grid-row: 3 !important;
 			grid-column: 1;
@@ -1427,7 +1472,9 @@ html.san-compact-layout {
 						position: absolute;
 						right: -2px;
 						bottom: -5px;
-						font: bold 18px Arial, sans-serif;
+						font:
+							bold 18px Arial,
+							sans-serif;
 						text-shadow: 0 1px 2px #000;
 					}
 				}

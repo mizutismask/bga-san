@@ -189,19 +189,10 @@ export class Game extends BaseGame {
 			// scrollWidth includes overflowing cards, tracks, gaps, and padding.
 			applyLayout(false)
 			const requiredWidth = area.scrollWidth
-			const availableWidth = Math.min(area.clientWidth, document.documentElement.clientWidth)
-			const compact = requiredWidth > availableWidth
+			const availableWidth = area.clientWidth
+			const compact = requiredWidth > availableWidth + 1
 			applyLayout(compact)
 			if (opponentHand && !compact) {
-				const mainElement = document.getElementById('main-zones')!
-				if (ownHand) {
-					const mainRect = mainElement.getBoundingClientRect()
-					const handRect = ownHand.getBoundingClientRect()
-					const scale = mainRect.width / mainElement.offsetWidth
-					opponentHand.style.width = `${handRect.width / scale}px`
-					opponentHand.style.marginLeft = `${(handRect.left - mainRect.left) / scale}px`
-					opponentHand.style.alignSelf = 'flex-start'
-				}
 				// Use document coordinates so scrolling cannot change the result.
 				opponentHand.hidden = false
 				const main = document.getElementById('main-zones')!.getBoundingClientRect()
