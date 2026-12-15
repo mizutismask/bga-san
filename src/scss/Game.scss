@@ -839,7 +839,8 @@ svg {
 	}
 }
 
-#buttonForceRemaining .game-symbol {
+#buttonForceRemaining .game-symbol,
+#buttonForceRemainingVirus .game-symbol {
 	width: 18px;
 	height: 17.7px;
 	flex-basis: 18px;
@@ -863,7 +864,7 @@ svg {
 html:not([data-theme='dark'])
 	.game-symbol:not(.game-symbol-14):not(.log-resource-icon):not(.player-board .counter .game-symbol):not(
 		.player-resources .game-symbol
-	):not(.card-choice-panel .game-symbol):not(.play-type-button .game-symbol):not(#buttonForceRemaining .game-symbol) {
+	):not(.card-choice-panel .game-symbol):not(.play-type-button .game-symbol):not(#buttonForceRemaining .game-symbol):not(#buttonForceRemainingVirus .game-symbol) {
 	filter: brightness(0.2);
 }
 
@@ -881,6 +882,7 @@ html[data-theme='dark'] {
 	.card-choice-panel .game-symbol-#{$icon},
 	.play-type-button .game-symbol-#{$icon},
 	#buttonForceRemaining .game-symbol-#{$icon},
+	#buttonForceRemainingVirus .game-symbol-#{$icon},
 	.log-resource-icon.game-symbol-#{$icon} {
 		background-image: none;
 		position: relative;

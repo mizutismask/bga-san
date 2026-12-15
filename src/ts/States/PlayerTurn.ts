@@ -127,6 +127,21 @@ export class PlayerTurn {
 				() => this.game.takeAction('actForceRemainingCards'),
 				{ id: 'buttonForceRemaining', color: 'secondary' }
 			)
+			const remaining = args.selectableHandCards.length
+			const propaganda = args.selectionCounters.propaganda - args.selectedCards.filter(card => card.choice === 1).length
+			const corruption = args.selectionCounters.corruption - args.selectedCards.filter(card => card.choice === 3).length
+			if ((args.forceRemainingType === CARD_TYPE_PROPAGANDA && propaganda + remaining < args.propagandaCost)
+				|| (args.forceRemainingType === CARD_TYPE_CORRUPTION && Math.floor((corruption + remaining) / 3) === Math.floor(corruption / 3))) {
+				const virus = `<span class="game-symbol game-symbol-${resourceIcons[CARD_TYPE_HACKING]}" aria-hidden="true"></span>`
+				this.bga.statusBar.addActionButton(
+					this.bga.gameui.format_string(_('Force remaining cards to ${type}'), { type: virus }),
+					async () => {
+						await sendSelection(args.selectableHandCards.map(card => ({ ...card, choice: 2 })))
+						return this.game.takeAction('actPlaySelected')
+					},
+					{ id: 'buttonForceRemainingVirus', color: 'secondary' }
+				)
+			}
 		}
 
 		if (args.canPass) {
