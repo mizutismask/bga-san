@@ -8,6 +8,7 @@ import { CardStock, Deck, LineStock, SlotStock } from '../../bga-cards'
 import { SanCard, SanGamedatas, SanPlayer, ResourceCounters, NotifMaterialMove, NotifImportantMessageArgs } from './types'
 import { CardsManager } from './cards/cards'
 import { ChoicePanel } from './cards/choice-panel'
+import { OpponentHand } from './cards/opponent-hand'
 import { generateSlotsIds } from './stock-utils'
 import { PlayerTurn } from './States/PlayerTurn'
 import { PlayerDecisions } from './States/PlayerDecisions'
@@ -16,6 +17,7 @@ import { ImmediateAction } from './States/ImmediateAction'
 import { SPECIAL_EFFECT_PLAY_FROM_DISCARD, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING, CARD_TYPE_CORRUPTION, getCardTypeName } from './constants'
 export class Game extends BaseGame {
 	public choicePanel = new ChoicePanel()
+	private opponentHand?: OpponentHand
 	public cardsManager!: CardsManager
 	public riverDeck!: Deck<SanCard>
 	public river!: SlotStock<SanCard>
@@ -130,6 +132,8 @@ export class Game extends BaseGame {
 		)
 
 		this.setupPlaymat(this.gamedatas)
+		const opponent = gamedatas.players[gamedatas.playerOrderWorkingWithSpectators[1]]
+		if (opponent) this.opponentHand = new OpponentHand(this, Number(opponent.id), opponent.publicHandCount)
 		this.setupResponsiveLayout()
 		this.bga.userPreferences.toggleVisibility(101, this.isDesktopCardInput())
 		document.documentElement.classList.toggle('san-immediate-card-play', this.isImmediateCardPlayEnabled())
@@ -153,6 +157,7 @@ export class Game extends BaseGame {
 	private setupResponsiveLayout() {
 		const area = document.getElementById('custom-game-area')!
 		const centralLine = document.getElementById('central-line')!
+		const ownHand = document.querySelector<HTMLElement>(`#hand-${this.getPlayerId()} .hand-stock`)
 		const side = document.createElement('div')
 		side.id = 'portrait-side-zones'
 		area.appendChild(side)
@@ -176,12 +181,30 @@ export class Game extends BaseGame {
 			})
 		}
 		const update = () => {
+			const opponentHand = this.opponentHand?.element
+			if (opponentHand) opponentHand.hidden = true
 			// Measure the real wide layout before paint, even when currently compact.
 			// scrollWidth includes overflowing cards, tracks, gaps, and padding.
 			applyLayout(false)
 			const requiredWidth = area.scrollWidth
 			const availableWidth = Math.min(area.clientWidth, document.documentElement.clientWidth)
-			applyLayout(requiredWidth > availableWidth)
+			const compact = requiredWidth > availableWidth
+			applyLayout(compact)
+			if (opponentHand && !compact) {
+				const mainElement = document.getElementById('main-zones')!
+				if (ownHand) {
+					const mainRect = mainElement.getBoundingClientRect()
+					const handRect = ownHand.getBoundingClientRect()
+					const scale = mainRect.width / mainElement.offsetWidth
+					opponentHand.style.width = `${handRect.width / scale}px`
+					opponentHand.style.marginLeft = `${(handRect.left - mainRect.left) / scale}px`
+					opponentHand.style.alignSelf = 'flex-start'
+				}
+				// Use document coordinates so scrolling cannot change the result.
+				opponentHand.hidden = false
+				const main = document.getElementById('main-zones')!.getBoundingClientRect()
+				opponentHand.hidden = main.bottom + window.scrollY > window.innerHeight
+			}
 		}
 		let scheduled = false
 		const scheduleUpdate = () => {
@@ -195,8 +218,10 @@ export class Game extends BaseGame {
 		const observer = new ResizeObserver(scheduleUpdate)
 		observer.observe(area)
 		observer.observe(centralLine)
+		if (ownHand) observer.observe(ownHand)
 		placements.forEach(({ element }) => observer.observe(element))
 		window.addEventListener('resize', scheduleUpdate)
+		window.addEventListener('scroll', scheduleUpdate, { passive: true })
 		document.fonts?.ready.then(scheduleUpdate)
 		document.fonts?.addEventListener('loadingdone', scheduleUpdate)
 		update()
@@ -940,6 +965,10 @@ export class Game extends BaseGame {
 		await deck.shuffle()
 	}
 
+	notif_handCounts(args: { counts: Record<number, number> }) {
+		if (this.opponentHand) this.opponentHand.setCount(args.counts[this.opponentHand.playerId] ?? 0)
+	}
+
 	async notif_materialMove(args: NotifMaterialMove) {
 		log('notif_materialMove', args)
 		const discardCards = new Map<string, SanCard[]>()
@@ -968,8 +997,24 @@ export class Game extends BaseGame {
 		}
 		this.updateVictoryProgress()
 		for (const card of args.material as SanCard[]) {
+			const sourceLocation = String(args.from)
+			const opponent = this.opponentHand
+			const fromOpponentHand = opponent && !this.cardsManager.getCardElement(card) && (
+				sourceLocation === `hand_${opponent.playerId}` ||
+				(card.location === `play_area_${opponent.playerId}` && sourceLocation === card.location)
+			)
+			const source = fromOpponentHand ? { fromElement: opponent.takeCardSource(), initialSide: 'back' as const } : {}
+			if (fromOpponentHand && card.location === 'destroyed') {
+				// Removal animations need an actual element, even for an anonymous card.
+				const rect = source.fromElement.getBoundingClientRect()
+				const element = this.cardsManager.createCardElement(card, 'back')
+				Object.assign(element.style, {
+					position: 'absolute', left: `${rect.left + window.scrollX}px`, top: `${rect.top + window.scrollY}px`
+				})
+				document.body.appendChild(element)
+			}
 			if (card.location?.startsWith('play_area_')) {
-				await this.playedCards.addCard(card, { initialSide: 'front', finalSide: 'front' })
+				await this.playedCards.addCard(card, { initialSide: 'front', ...source, finalSide: 'front' })
 				this.cardsManager.updateCardInformations(card)
 			} else if (card.location?.startsWith('corr_')) {
 				const slot = this.corruptedCardPositions.get(card.id)
@@ -978,6 +1023,7 @@ export class Game extends BaseGame {
 						this.cardsManager.setCardVisible(card, false, { updateBack: true })
 					}
 					await this.corruptionStocks.get(slot.id)!.addCard(card, {
+						...source,
 						initialSide: 'back',
 						finalSide: 'back',
 						bump: 1
@@ -1025,6 +1071,7 @@ export class Game extends BaseGame {
 			} else if (this.playedCards.contains(card)) {
 				await this.playedCards.removeCard(card)
 			}
+			if (fromOpponentHand) opponent.removeCard()
 		}
 		this.updateRiverCrossingCosts()
 	}

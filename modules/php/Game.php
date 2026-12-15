@@ -321,6 +321,7 @@ class Game extends \Bga\GameFramework\Table {
             $player['playerNo'] = $currentPlayerOrder;
             $player['symbol'] = $currentPlayerOrder == 1 ? "moon" : "star";
             $player['totalCardsForPlayer'] = $this->cardManager->getTotalCardsForPlayer((int) $playerId);
+            $player['publicHandCount'] = $this->getPublicHandCount((int) $playerId);
             //$player['discard'] = $this->cardManager->getCardsOfTypeArgFromLocation(TABLE_CARD, $currentPlayerOrder, MATERIAL_LOCATION_DISCARD);
 
             // $player['cardsCount'] = intval($this->actionCards->countCardInLocation("hand", $playerId));
@@ -391,8 +392,18 @@ class Game extends \Bga\GameFramework\Table {
         $this->notify->all('importantMessage', '', $endCondition);
     }
 
+    public function getPublicHandCount(int $playerId): int {
+        $revealed = $this->globals->get('revealedPlayedCards', []);
+        return count($this->cardManager->getPlayerHand($playerId)) + count(array_filter(
+            $this->cardManager->getPlayedCards($playerId),
+            fn($card) => !in_array($card->id, $revealed, true)
+        ));
+    }
+
     function notifyCounterChange() {
+        $handCounts = [];
         foreach ($this->loadPlayersBasicInfos() as $playerId => $player) {
+            $handCounts[$playerId] = $this->getPublicHandCount((int) $playerId);
             $deckCount = $this->cardManager->countCardsInLocation($this->getPlayerLocation(Constants::MATERIAL_LOCATION_PLAYER_DECK, (int) $playerId));
             if ($this->remainingCardsInDeckCounter->get((int) $playerId) !== $deckCount) {
                 $this->remainingCardsInDeckCounter->set((int) $playerId, $deckCount);
@@ -406,6 +417,7 @@ class Game extends \Bga\GameFramework\Table {
                 $this->totalCardsForPlayerCounter->set((int) $playerId, $totalCards);
             }
         }
+        $this->notify->all('handCounts', '', ['counts' => $handCounts]);
         /*$deckCount = $this->tileManager->countCardsInLocation('deck');
         if ($this->tileCounter->get() !== $deckCount) {
             $this->tileCounter->set($deckCount);

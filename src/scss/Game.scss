@@ -162,6 +162,15 @@ html {
 	gap: 10px;
 	padding: $GAME_AREA_PADDING;
 
+	#opponent-hand {
+		position: relative;
+		margin-top: -50px;
+		min-height: calc($CARD_HEIGHT + 35px);
+		rotate: 180deg;
+		pointer-events: none;
+		&[hidden] { display: none; }
+	}
+
 	#left-zones {
 		grid-column: 1;
 		grid-row: 1;
@@ -1020,6 +1029,10 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	background: #65a5d2;
 	box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.9);
 	pointer-events: none;
+}
+
+html.san-compact-layout #opponent-hand {
+	display: none !important;
 }
 
 html.san-compact-layout {

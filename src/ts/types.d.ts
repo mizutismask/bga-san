@@ -39,6 +39,7 @@ interface SanPlayer extends Player {
 	symbol: 'moon' | 'star'
 	handSize: number
 	remainingCardsInDeck: number
+	publicHandCount: number
 	cardsInDiscard: number
 	discardCards?: SanCard[]
 	totalCardsForPlayer: number
