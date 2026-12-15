@@ -796,11 +796,6 @@ export class Game extends BaseGame {
 			case 101:
 				document.documentElement.classList.toggle('san-immediate-card-play', prefValue == 2 && this.isDesktopCardInput())
 				break
-			case 100:
-				if (this.isCustomSoundsOn()) {
-					this.bga.sounds.preloadSounds(this.customSounds)
-				}
-				break
 		}
 	}
 

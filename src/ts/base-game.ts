@@ -180,9 +180,8 @@ export abstract class BaseGame {
 		}
 	}
 
-	/** Tells if seasons custom sounds are active in user prefs. */
 	public isCustomSoundsOn(): boolean {
-		return this.bga.userPreferences.get(100) == 1
+		return false
 	}
 
 	/*
