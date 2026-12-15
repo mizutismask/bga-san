@@ -941,6 +941,9 @@ export class Game extends BaseGame {
 		})
 	}
 	notif_importantMessage(args: NotifImportantMessageArgs) {
+		if (args.type === 'WIN') {
+			this.bga.statusBar.removeActionButtons()
+		}
 		return super.notif_importantMessage(args)
 	}
 
