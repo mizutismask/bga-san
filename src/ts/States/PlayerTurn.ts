@@ -2,7 +2,7 @@ import { Game } from '../Game'
 import { SanCard, SanPlayer, PlayerTurnArgs } from '../types'
 import {
 	CARD_TYPE_CORRUPTION, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKING,
-	CARD_TYPE_VIRUS, SPECIAL_EFFECT_PLAY_FROM_DISCARD, getCardTypeName
+	CARD_TYPE_VIRUS, CARD_TYPE_HARDWARE, SPECIAL_EFFECT_PLAY_FROM_DISCARD, getCardTypeName
 } from '../constants'
 
 export class PlayerTurn {
@@ -127,11 +127,33 @@ export class PlayerTurn {
 				() => this.game.takeAction('actForceRemainingCards'),
 				{ id: 'buttonForceRemaining', color: 'secondary' }
 			)
+		}
+		if (args.selectableHandCards.length > 0 && args.selectableHandCards.every(card => Number(card.type_arg) === CARD_TYPE_HARDWARE && card.chooseOne)) {
 			const remaining = args.selectableHandCards.length
 			const propaganda = args.selectionCounters.propaganda - args.selectedCards.filter(card => card.choice === 1).length
 			const corruption = args.selectionCounters.corruption - args.selectedCards.filter(card => card.choice === 3).length
-			if ((args.forceRemainingType === CARD_TYPE_PROPAGANDA && propaganda + remaining < args.propagandaCost)
-				|| (args.forceRemainingType === CARD_TYPE_CORRUPTION && Math.floor((corruption + remaining) / 3) === Math.floor(corruption / 3))) {
+			let propagandaAddsProgress = false
+			if (args.forceRemainingType === CARD_TYPE_PROPAGANDA || args.forceRemainingType === null) {
+				const playerId = this.game.getPlayerId()
+				const player = this.game.gamedatas.players[playerId]
+				const bySlot = new Map(this.game.river.getCards().map(card => [Number(card.location_arg), card]))
+				let totalCost = 0
+				for (let step = Number(player.propagandaProgress) + 1; step <= 6; step++) {
+					const slot = Number(player.playerNo) === 1 ? step : 7 - step
+					const card = bySlot.get(slot)
+					if (!card) break
+					totalCost += this.game.getRiverCrossingCost(card, playerId)
+					if (totalCost > propaganda + remaining) break
+					if (totalCost > propaganda) {
+						propagandaAddsProgress = true
+						break
+					}
+				}
+			}
+			const corruptionAddsAction = Math.floor((corruption + remaining) / 3) > Math.floor(corruption / 3)
+			if ((args.forceRemainingType === CARD_TYPE_PROPAGANDA && !propagandaAddsProgress)
+				|| (args.forceRemainingType === CARD_TYPE_CORRUPTION && !corruptionAddsAction)
+				|| (args.forceRemainingType === null && !propagandaAddsProgress && !corruptionAddsAction)) {
 				const virus = `<span class="game-symbol game-symbol-${resourceIcons[CARD_TYPE_HACKING]}" aria-hidden="true"></span>`
 				this.bga.statusBar.addActionButton(
 					this.bga.gameui.format_string(_('Force remaining cards to ${type}'), { type: virus }),

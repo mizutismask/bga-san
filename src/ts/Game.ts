@@ -307,7 +307,7 @@ export class Game extends BaseGame {
 		})
 	}
 
-	private getRiverCrossingCost(card: SanCard, playerId: number): number {
+	public getRiverCrossingCost(card: SanCard, playerId: number): number {
 		const opponent = Object.values(this.gamedatas.players).find(player => Number(player.id) !== playerId)
 		const own = document.querySelectorAll(`#corruption-panel-${playerId} .corruption-pair:nth-child(${card.location_arg}) [data-occupied]`).length
 		const opposing = opponent ? document.querySelectorAll(`#corruption-panel-${opponent.id} .corruption-pair:nth-child(${card.location_arg}) [data-occupied]`).length : 0
