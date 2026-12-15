@@ -29,6 +29,7 @@ function hand(cards, stateArgs = {}) {
   };
   const game = {
     playerTables: { 1: { handStock: stock } }, getPlayerId: () => 1, updateProgressionCost() {},
+    isImmediateCardPlayEnabled: () => false,
     setMainCounterValues: values => counters.push(values), isDiscardEmpty: () => false, isAnyTypeOfReplay: () => false,
     takeAction: async (action, data) => { actions.push({ action, data }); },
     playCardWithConfirmation: async (card, action, data) => { actions.push({ action, data }); },
@@ -68,6 +69,21 @@ function hand(cards, stateArgs = {}) {
     setLocked(value) { locked = value; },
     choose(choice) { const current = chooser; chooser = undefined; current.choose(choice); } };
 }
+
+test('desktop immediate play sends one play action and ignores the second double-click event', () => {
+  const cards = [card(1, 2), card(2, 4, { chooseOne: true })];
+  const h = hand(cards);
+  h.game.isImmediateCardPlayEnabled = () => true;
+  h.click(cards[0], 1);
+  h.click(cards[0], 2);
+  h.click(cards[1], 1);
+  assert.deepEqual(h.actions, [
+    { action: 'actPlayCard', data: { cardId: 1, choice: 0 } },
+    { action: 'actPlayCard', data: { cardId: 2, choice: 0 } },
+  ]);
+  assert.deepEqual(h.stock.getSelection(), []);
+  h.state.onLeavingState();
+});
 
 test('double-click plays only the clicked card without sending a selection', async () => {
   const cards = [card(1, 2), card(2, 2)];

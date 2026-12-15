@@ -51,6 +51,14 @@ export class Game extends BaseGame {
 		}
 	}
 
+	public isImmediateCardPlayEnabled(): boolean {
+		return this.bga.userPreferences.get(101) == 2 && this.isDesktopCardInput()
+	}
+
+	private isDesktopCardInput(): boolean {
+		return navigator.maxTouchPoints === 0 && window.matchMedia('(hover: hover) and (pointer: fine)').matches
+	}
+
 	public async playCardWithConfirmation(
 		card: SanCard,
 		action: string,
@@ -123,6 +131,8 @@ export class Game extends BaseGame {
 
 		this.setupPlaymat(this.gamedatas)
 		this.setupResponsiveLayout()
+		this.bga.userPreferences.toggleVisibility(101, this.isDesktopCardInput())
+		document.documentElement.classList.toggle('san-immediate-card-play', this.isImmediateCardPlayEnabled())
 		this.setupTooltips()
 		document.addEventListener('pointerdown', (event) => {
 			if (!(event.target instanceof Element) || !event.target.closest('.card-info, .card-info-small')) {
@@ -750,6 +760,9 @@ export class Game extends BaseGame {
 
 	public customPreferenceChanged(prefId: number, prefValue: any): void {
 		switch (prefId) {
+			case 101:
+				document.documentElement.classList.toggle('san-immediate-card-play', prefValue == 2 && this.isDesktopCardInput())
+				break
 			case 100:
 				if (this.isCustomSoundsOn()) {
 					this.bga.sounds.preloadSounds(this.customSounds)

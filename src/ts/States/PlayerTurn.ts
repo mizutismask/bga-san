@@ -45,7 +45,7 @@ export class PlayerTurn {
 		}
 		stock.onSelectionChange = () => sendSelection()
 
-		// Only wait for a second click when the card does not need a choice.
+		// Desktop players can opt into single-click play instead of selection.
 		for (const card of args.selectableHandCards) {
 			const element = this.game.cardsManager.getCardElement(card)
 			if (!element) continue
@@ -53,6 +53,13 @@ export class PlayerTurn {
 			const click = (event: MouseEvent) => {
 				event.stopImmediatePropagation()
 				if (!this.active || !this.bga.actions.checkAction('actSelectCards', true)) return
+				if (this.game.isImmediateCardPlayEnabled()) {
+					if (event.detail >= 2) return
+					void this.game.playCardWithConfirmation(card, 'actPlayCard', {
+						cardId: card.id, choice: selectedChoices.get(card.id) ?? 0
+					})
+					return
+				}
 				if (card.chooseOne && !selectedChoices.get(card.id)) {
 					const handCard = stock.getCards().find(other => other.id === card.id)
 					if (handCard) stock.selectCard(handCard)

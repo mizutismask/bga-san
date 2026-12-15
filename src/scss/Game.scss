@@ -1067,6 +1067,13 @@ html.san-compact-layout {
 	}
 }
 
+@media (hover: hover) and (pointer: fine) {
+	html.san-immediate-card-play #custom-game-area .cstm-player-hand .hand-stock > .card:hover {
+		translate: 0 -20px !important;
+		z-index: 100 !important;
+	}
+}
+
 @media (width < $HAND_COLUMNS_WIDTH) {
 	html.san-compact-layout #custom-game-area .cstm-player-hand .hand-stock.floating {
 		bottom: calc((env(safe-area-inset-bottom, 0px) - 15px) / var(--bga-game-zoom, 1));

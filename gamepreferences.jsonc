@@ -7,5 +7,14 @@
 			"2": { "name": "No" }
 		},
 		"default": 1
+	},
+	"101": {
+		"name": "Confirm played cards",
+		"needReload": false,
+		"values": {
+			"1": { "name": "Enabled (you still can double click to bypass confirmation)" },
+			"2": { "name": "Disabled" }
+		},
+		"default": 1
 	}
 }
