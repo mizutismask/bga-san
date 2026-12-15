@@ -8,6 +8,15 @@
 		},
 		"default": 1
 	},
+	"102": {
+		"name": "Show opponent's hand (big screens only)",
+		"needReload": false,
+		"values": {
+			"1": { "name": "Yes" },
+			"2": { "name": "No" }
+		},
+		"default": 1
+	},
 	"101": {
 		"name": "Confirm played cards",
 		"needReload": false,

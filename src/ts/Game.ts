@@ -18,6 +18,7 @@ import { SPECIAL_EFFECT_PLAY_FROM_DISCARD, CARD_TYPE_PROPAGANDA, CARD_TYPE_HACKI
 export class Game extends BaseGame {
 	public choicePanel = new ChoicePanel()
 	private opponentHand?: OpponentHand
+	private updateOpponentHandLayout?: () => void
 	public cardsManager!: CardsManager
 	public riverDeck!: Deck<SanCard>
 	public river!: SlotStock<SanCard>
@@ -182,6 +183,7 @@ export class Game extends BaseGame {
 		}
 		const update = () => {
 			const opponentHand = this.opponentHand?.element
+			let canShowOpponentHand = false
 			if (opponentHand) opponentHand.hidden = true
 			// Measure the real wide layout before paint, even when currently compact.
 			// scrollWidth includes overflowing cards, tracks, gaps, and padding.
@@ -203,8 +205,10 @@ export class Game extends BaseGame {
 				// Use document coordinates so scrolling cannot change the result.
 				opponentHand.hidden = false
 				const main = document.getElementById('main-zones')!.getBoundingClientRect()
-				opponentHand.hidden = main.bottom + window.scrollY > window.innerHeight
+				canShowOpponentHand = main.bottom + window.scrollY <= window.innerHeight
+				opponentHand.hidden = !canShowOpponentHand || this.bga.userPreferences.get(102) == 2
 			}
+			this.bga.userPreferences.toggleVisibility(102, canShowOpponentHand)
 		}
 		let scheduled = false
 		const scheduleUpdate = () => {
@@ -216,6 +220,7 @@ export class Game extends BaseGame {
 			})
 		}
 		const observer = new ResizeObserver(scheduleUpdate)
+		this.updateOpponentHandLayout = scheduleUpdate
 		observer.observe(area)
 		observer.observe(centralLine)
 		if (ownHand) observer.observe(ownHand)
@@ -785,6 +790,9 @@ export class Game extends BaseGame {
 
 	public customPreferenceChanged(prefId: number, prefValue: any): void {
 		switch (prefId) {
+			case 102:
+				this.updateOpponentHandLayout?.()
+				break
 			case 101:
 				document.documentElement.classList.toggle('san-immediate-card-play', prefValue == 2 && this.isDesktopCardInput())
 				break
