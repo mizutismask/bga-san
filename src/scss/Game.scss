@@ -1083,9 +1083,19 @@ html.san-compact-layout {
 }
 
 @media (hover: hover) and (pointer: fine) {
-	html.san-immediate-card-play #custom-game-area .cstm-player-hand .hand-stock > .card:hover {
-		translate: 0 -20px !important;
-		z-index: 100 !important;
+	html.san-immediate-card-play #custom-game-area .cstm-player-hand .hand-stock > .card {
+		transition: translate 180ms ease-out;
+
+		&:hover {
+			translate: 0 -20px !important;
+			z-index: 100 !important;
+		}
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	html.san-immediate-card-play #custom-game-area .cstm-player-hand .hand-stock > .card {
+		transition: none;
 	}
 }
 
