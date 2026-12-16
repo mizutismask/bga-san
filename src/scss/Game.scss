@@ -970,6 +970,18 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	}
 }
 
+@media (min-width: 1801px) {
+	html:not(.san-compact-layout) #custom-game-area #central-line {
+		grid-template-columns: max-content max-content;
+		#virus-zone {
+			grid-column: 2;
+			grid-row: 2;
+			align-self: center;
+			justify-self: center;
+		}
+	}
+}
+
 @media (max-width: 1600px) {
 	#custom-game-area {
 		grid-template-columns: minmax(0, 1fr);

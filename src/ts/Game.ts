@@ -180,6 +180,9 @@ export class Game extends BaseGame {
 					if (element.previousSibling !== placeholder) placeholder.after(element)
 				}
 			})
+			if (!compact && window.matchMedia('(min-width: 1801px)').matches) {
+				centralLine.appendChild(document.getElementById('virus-zone')!)
+			}
 		}
 		const update = () => {
 			const opponentHand = this.opponentHand?.element
