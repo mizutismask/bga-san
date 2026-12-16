@@ -1,6 +1,6 @@
 {
 	"102": {
-		"name": "Show opponent's hand (big screens only)",
+		"name": "Show opponent's hand",
 		"needReload": false,
 		"values": {
 			"1": { "name": "Yes" },
@@ -12,8 +12,8 @@
 		"name": "Confirm played cards",
 		"needReload": false,
 		"values": {
-			"1": { "name": "Enabled (you still can double click to bypass confirmation)" },
-			"2": { "name": "Disabled" }
+			"1": { "name": "Yes (you still can double click to bypass confirmation)" },
+			"2": { "name": "No" }
 		},
 		"default": 1
 	}
