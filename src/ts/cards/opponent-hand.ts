@@ -40,7 +40,10 @@ export class OpponentHand {
 		const nextCount = Math.max(0, count ?? 0)
 		for (let id = this.count; id > nextCount; id--) void this.stock.removeCard({ id }, { fadeOut: false })
 		for (let id = this.count + 1; id <= nextCount; id++) {
-			void this.stock.addCard({ id }, { initialSide: 'back', finalSide: 'back', fadeIn: false })
+			void this.stock.addCard({ id }, {
+				initialSide: 'back', finalSide: 'back', fadeIn: false,
+				fromElement: this.game.bga.playerPanels.getElement(this.playerId)
+			})
 		}
 		this.count = nextCount
 		this.element.setAttribute('aria-label', this.game.bga.gameui.format_string(_('Opponent hand: ${count} cards'), { count: String(this.count) }))
