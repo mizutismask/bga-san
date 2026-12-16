@@ -977,9 +977,13 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 @media (min-width: 1801px) {
 	html:not(.san-compact-layout) #custom-game-area #central-line {
 		grid-template-columns: max-content max-content;
+		// Keep the corruption strips against the river, independently of the virus stack.
+		grid-template-rows: calc(74px * $cardSizeModifier) $CARD_HEIGHT calc(74px * $cardSizeModifier);
+		min-height: calc($CARD_HEIGHT * 2 + 187px * 316 / 978 - 6px);
+		align-content: center;
 		#virus-zone {
 			grid-column: 2;
-			grid-row: 2;
+			grid-row: 1 / 4;
 			align-self: center;
 			justify-self: center;
 		}
@@ -1176,12 +1180,6 @@ html.san-compact-layout {
 }
 
 html.san-compact-layout {
-	#river-title {
-		display: block;
-		grid-column: 2;
-		grid-row: 2;
-	}
-
 	.play-type-button {
 		display: none !important;
 	}

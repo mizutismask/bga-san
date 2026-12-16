@@ -151,6 +151,7 @@ export class Game extends BaseGame {
 		}
 		this.setupNotifications()
 		BgaAutofit.init()
+		this.updateOpponentHandLayout?.()
 
 		log('Ending game setup')
 	}
@@ -217,9 +218,14 @@ export class Game extends BaseGame {
 		this.updateOpponentHandLayout = scheduleUpdate
 		observer.observe(area)
 		observer.observe(centralLine)
+		observer.observe(document.getElementById('main-zones')!)
+		for (let container = area.parentElement; container; container = container.parentElement) {
+			observer.observe(container)
+		}
 		if (ownHand) observer.observe(ownHand)
 		placements.forEach(({ element }) => observer.observe(element))
 		window.addEventListener('resize', scheduleUpdate)
+		window.addEventListener('load', scheduleUpdate, { once: true })
 		window.addEventListener('scroll', scheduleUpdate, { passive: true })
 		document.fonts?.ready.then(scheduleUpdate)
 		document.fonts?.addEventListener('loadingdone', scheduleUpdate)
@@ -358,7 +364,7 @@ export class Game extends BaseGame {
 			front.appendChild(svg)
 			const compactCosts = document.createElement('div')
 			compactCosts.className = 'compact-river-crossing-costs'
-			const vectorArtwork = this.bga.images.getImgUrl('crossing-costs-vector.svg')
+			const vectorArtwork = this.bga.images.getImgUrl('crossingCostsCompactMode.svg')
 			for (const { player, cost } of costs) {
 				const badge = document.createElement('span')
 				badge.className = Number(player.id) === belowRiverPlayerId ? 'crossing-cost-below' : 'crossing-cost-above'
