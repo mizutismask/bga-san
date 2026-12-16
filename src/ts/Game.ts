@@ -337,26 +337,37 @@ export class Game extends BaseGame {
 		if (!this.river) return
 		const players = Object.values(this.gamedatas.players)
 		const belowRiverPlayerId = Number(this.gamedatas.playerOrderWorkingWithSpectators[0])
-		for (const card of this.river.getCards()) {
+		const deckTop = this.riverDeck?.getTopCard()
+		for (const card of [...this.river.getCards(), ...(deckTop ? [deckTop] : [])]) {
 			const front = this.cardsManager.getCardElement(card)?.querySelector<HTMLElement>('.front')
 			if (!front) continue
-			front.querySelector('.river-crossing-costs')?.remove()
+			front.querySelectorAll('.river-crossing-costs, .compact-river-crossing-costs').forEach(element => element.remove())
 			const costs = players.map(player => {
-				const cost = this.getRiverCrossingCost(card, Number(player.id))
+				const cost = card.id === deckTop?.id ? Number(card.moveCost) : this.getRiverCrossingCost(card, Number(player.id))
 				return { player, cost }
 			})
-			const displayed = costs.filter(({ cost }) => cost !== Number(card.moveCost))
-			if (!displayed.length) continue
 			const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg')
 			svg.classList.add('river-crossing-costs')
 			svg.setAttribute('viewBox', '0 0 200 279')
 			svg.setAttribute('aria-label', costs.map(({ player, cost }) => `${player.name}: ${cost}`).join(', '))
 			const artwork = this.bga.images.getImgUrl('crossing-costs.png')
-			svg.innerHTML = displayed.map(({ player, cost }) => Number(player.id) === belowRiverPlayerId
-				? `<svg x="0" y="195" width="38" height="34" viewBox="${cost * 38} 0 38 34"><image href="${artwork}" width="342" height="34"/></svg>`
-				: `<svg x="162" y="50" width="38" height="34" viewBox="${cost * 38} 0 38 34" transform="rotate(180 181 67)"><image href="${artwork}" width="342" height="34"/></svg>`
+			svg.innerHTML = costs.map(({ player, cost }) => Number(player.id) === belowRiverPlayerId
+				? `<svg class="${cost === Number(card.moveCost) ? 'unmodified-cost' : ''}" x="0" y="195" width="38" height="34" viewBox="${cost * 38} 0 38 34"><image href="${artwork}" width="342" height="34"/></svg>`
+				: `<svg class="${cost === Number(card.moveCost) ? 'unmodified-cost' : ''}" x="162" y="50" width="38" height="34" viewBox="${cost * 38} 0 38 34" transform="rotate(180 181 67)"><image href="${artwork}" width="342" height="34"/></svg>`
 			).join('')
 			front.appendChild(svg)
+			const compactCosts = document.createElement('div')
+			compactCosts.className = 'compact-river-crossing-costs'
+			const vectorArtwork = this.bga.images.getImgUrl('crossing-costs-vector.svg')
+			for (const { player, cost } of costs) {
+				const badge = document.createElement('span')
+				badge.className = Number(player.id) === belowRiverPlayerId ? 'crossing-cost-below' : 'crossing-cost-above'
+				badge.style.backgroundImage = `url('${vectorArtwork}')`
+				badge.style.backgroundPosition = `${cost / 8 * 100}% center`
+				badge.setAttribute('aria-label', `${player.name}: ${cost}`)
+				compactCosts.appendChild(badge)
+			}
+			front.appendChild(compactCosts)
 		}
 		this.updateCrossableRiverCards()
 	}
@@ -952,9 +963,10 @@ export class Game extends BaseGame {
 		return this.virusZone.refreshToken(args.position)
 	}
 
-	notif_riverDeckUpdated(args: { topCard: SanCard | null; count: number }) {
+	async notif_riverDeckUpdated(args: { topCard: SanCard | null; count: number }) {
 		document.getElementById('river-deck-counter')!.classList.toggle('low-deck', args.count <= 5)
-		return this.riverDeck.setCardNumber(args.count, args.topCard ?? undefined)
+		await this.riverDeck.setCardNumber(args.count, args.topCard ?? undefined)
+		this.updateRiverCrossingCosts()
 	}
 
 	async notif_playerDeckShuffled(args: { playerId: number; count: number }) {
@@ -974,7 +986,7 @@ export class Game extends BaseGame {
 		const discardCards = new Map<string, SanCard[]>()
 		for (const card of args.material as SanCard[]) {
 			if (card.location !== 'river') {
-				this.cardsManager.getCardElement(card)?.querySelector('.river-crossing-costs')?.remove()
+				this.cardsManager.getCardElement(card)?.querySelectorAll('.river-crossing-costs, .compact-river-crossing-costs').forEach(element => element.remove())
 			}
 			for (const [locations, prefix] of [
 				[this.gamedatas.corruptedCards, 'corr_'],

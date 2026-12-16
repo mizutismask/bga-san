@@ -16,6 +16,9 @@ $CARD_WIDTH: calc(#{$BASE_CARD_WIDTH}px * $cardSizeModifier); //also change in s
 $CARD_HEIGHT: calc(#{$BASE_CARD_HEIGHT}px * $cardSizeModifier);
 $OPPONENT_HAND_VISIBLE_FRACTION: 0.3;
 $COMPACT_CARD_SCALE: 0.8;
+$COMPACT_TOKEN_GAP: 24px;
+$COMPACT_RIVER_ROW_GAP: 4px;
+$COMPACT_CROSSING_COST_WIDTH: 44px;
 $CARD_RATIO: list.slash($BASE_CARD_WIDTH, $BASE_CARD_HEIGHT);
 $HAND_COLUMN_COUNT: 5;
 $HAND_COLUMN_GAP: 8px;
@@ -750,8 +753,8 @@ svg {
 		width: 20px;
 		height: 20px;
 		position: absolute;
-		bottom: 10px;
-		left: 10px;
+		bottom: 4px;
+		left: 4px;
 	}
 
 	&.card-info-small {
@@ -1064,6 +1067,10 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	display: none;
 }
 
+#custom-game-area .compact-river-crossing-costs {
+	display: none;
+}
+
 #custom-game-area .river-crossing-costs {
 	display: block;
 	position: absolute;
@@ -1077,6 +1084,7 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 		width: 38px;
 		height: 34px;
 		overflow: hidden;
+		&.unmodified-cost { display: none; }
 	}
 }
 
@@ -1248,13 +1256,6 @@ html.san-compact-layout {
 			row-gap: 10px;
 		}
 
-		#river-deck-zone {
-			grid-column: 2;
-			grid-row: 1;
-			justify-self: center;
-			padding-inline: 0;
-		}
-
 		#portrait-side-zones {
 			grid-column: 2;
 			grid-row: 1;
@@ -1268,12 +1269,17 @@ html.san-compact-layout {
 			#river-deck-zone {
 				grid-column: 2;
 				grid-row: 2;
+				justify-self: center;
+				padding-inline: 0;
 				margin-right: 110px;
 			}
 
 			#playing-zone {
 				grid-column: 1 / -1;
 				grid-row: 3;
+				flex: none;
+				width: 100%;
+				padding-inline: 0;
 			}
 
 			.player-resources {
@@ -1332,12 +1338,6 @@ html.san-compact-layout {
 			}
 		}
 
-		#playing-zone {
-			flex: none;
-			width: 100%;
-			padding-inline: 0;
-		}
-
 		#player-tables {
 			grid-column: 1 / -1;
 			grid-row: 2;
@@ -1365,11 +1365,53 @@ html.san-compact-layout {
 		grid-template-columns: 26px calc($CARD_WIDTH + 16px) 26px;
 		gap: 0;
 		align-items: stretch;
+	}
+
+	#custom-game-area :is(#central-line, #river-deck-zone) {
+		.river-crossing-costs { display: none; }
+		.compact-river-crossing-costs {
+			display: block;
+			position: absolute;
+			inset: 0;
+			pointer-events: none;
+			> span {
+				position: absolute;
+				width: $COMPACT_CROSSING_COST_WIDTH;
+				height: calc($COMPACT_CROSSING_COST_WIDTH * 34 / 38);
+				background-size: 900% 100%;
+				background-repeat: no-repeat;
+				image-rendering: auto;
+			}
+			.crossing-cost-below {
+				// Keep the triangle base against the inside of the card's white border.
+				left: 3%;
+				top: calc(212 / 279 * 100% - $COMPACT_CROSSING_COST_WIDTH * 34 / 38 / 2);
+			}
+			.crossing-cost-above {
+				right: 3%;
+				top: calc(67 / 279 * 100% - $COMPACT_CROSSING_COST_WIDTH * 34 / 38 / 2);
+				rotate: 180deg;
+			}
+		}
+	}
+
+	#custom-game-area #central-line {
+		@for $position from 1 through 6 {
+			&:has(#river > .propaganda-slots:nth-child(#{$position + 7}) > .propaganda-slot > :not([hidden])) {
+				--river-gap-#{$position}: #{$COMPACT_TOKEN_GAP};
+			}
+		}
 
 		#river,
 		.corruptionPanel > .corruption-slots {
 			grid-template-columns: auto;
-			grid-template-rows: 28px repeat(6, $CARD_HEIGHT 28px);
+			row-gap: $COMPACT_RIVER_ROW_GAP;
+			$riverRows: $COMPACT_TOKEN_GAP;
+			@for $position from 1 through 6 {
+				$riverRows: list.append($riverRows, $CARD_HEIGHT);
+				$riverRows: list.append($riverRows, var(--river-gap-#{$position}, 0px));
+			}
+			grid-template-rows: $riverRows;
 			direction: ltr;
 		}
 
@@ -1379,7 +1421,6 @@ html.san-compact-layout {
 			background: rgba(255, 255, 255, 0.4);
 			border-radius: 3px;
 			padding-inline: 8px;
-			//outline: 1px solid rgba(255, 255, 255, 0.8);
 
 			> .river-direction {
 				display: block;
@@ -1412,7 +1453,10 @@ html.san-compact-layout {
 		}
 
 		.propaganda-slots {
-			height: 28px;
+			height: $COMPACT_TOKEN_GAP;
+			&:not(:has(> .propaganda-slot > :not([hidden]))) {
+				height: 0;
+			}
 			grid-template-rows: auto;
 			grid-template-columns: 1fr 1fr;
 			gap: 12px;
