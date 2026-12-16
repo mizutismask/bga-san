@@ -15,6 +15,7 @@ $CARD_PIXEL_WIDTH: $BASE_CARD_WIDTH * $cardSizeModifier * 1px;
 $CARD_WIDTH: calc(#{$BASE_CARD_WIDTH}px * $cardSizeModifier); //also change in stock-utils.ts
 $CARD_HEIGHT: calc(#{$BASE_CARD_HEIGHT}px * $cardSizeModifier);
 $OPPONENT_HAND_VISIBLE_FRACTION: 0.3;
+$COMPACT_CARD_SCALE: 0.8;
 $CARD_RATIO: list.slash($BASE_CARD_WIDTH, $BASE_CARD_HEIGHT);
 $HAND_COLUMN_COUNT: 5;
 $HAND_COLUMN_GAP: 8px;
@@ -1228,6 +1229,13 @@ html.san-compact-layout {
 
 	#custom-game-area {
 		grid-template-columns: max-content minmax(0, 1fr);
+
+		#central-line,
+		
+		#virus-zone,
+		#playing-zone {
+			zoom: $COMPACT_CARD_SCALE;
+		}
 
 		#left-zones,
 		#main-zones {
