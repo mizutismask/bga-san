@@ -172,9 +172,9 @@ export class Game extends BaseGame {
 		})
 		const applyLayout = (compact: boolean) => {
 			document.documentElement.classList.toggle('san-compact-layout', compact)
-			placements.forEach(({ element, placeholder }, index) => {
+			placements.forEach(({ element, placeholder }) => {
 				if (compact) {
-					const target = index === 0 ? centralLine : element.id === 'player-tables' ? area : side
+					const target = element.id === 'player-tables' ? area : side
 					if (element.parentElement !== target) target.appendChild(element)
 				} else {
 					if (element.previousSibling !== placeholder) placeholder.after(element)

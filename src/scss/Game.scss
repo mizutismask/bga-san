@@ -1231,7 +1231,7 @@ html.san-compact-layout {
 		grid-template-columns: max-content minmax(0, 1fr);
 
 		#central-line,
-		
+		#river-deck-zone,
 		#virus-zone,
 		#playing-zone {
 			zoom: $COMPACT_CARD_SCALE;
@@ -1258,17 +1258,34 @@ html.san-compact-layout {
 		#portrait-side-zones {
 			grid-column: 2;
 			grid-row: 1;
-			display: flex;
-			flex-direction: column;
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) max-content max-content minmax(0, 1fr);
+			align-content: start;
 			align-items: center;
 			gap: 10px;
 			min-width: 0;
 
+			#river-deck-zone {
+				grid-column: 2;
+				grid-row: 2;
+				margin-right: 110px;
+			}
+
+			#playing-zone {
+				grid-column: 1 / -1;
+				grid-row: 3;
+			}
+
 			.player-resources {
+				grid-column: 3;
+				grid-row: 2;
 				margin: 0;
 			}
 
 			.virus-zone {
+				grid-column: 1 / -1;
+				grid-row: 1;
+				justify-self: center;
 				align-self: center;
 				position: relative;
 				width: calc($CARD_HEIGHT * 2 + 55px);
