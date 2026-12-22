@@ -1092,7 +1092,7 @@ html:not([data-theme='dark']) :is(.propaganda-marker, .virus-token) .game-symbol
 	}
 }
 
-#river .river-crossable .front::after {
+#overall-content:not(.gamestate_CardShopping) #river .river-crossable .front::after {
 	content: '';
 	position: absolute;
 	left: 22%;
