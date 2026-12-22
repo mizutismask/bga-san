@@ -90,12 +90,15 @@
 		flex-direction: column;
 		align-items: center;
 
-		&.own .san-card {
-			rotate: 180deg;
+		// Rotate the printed face as a flat 2D surface, rather than its 3D ancestors.
+		// Keep the deck and card wrappers unchanged for stacking and animations.
+		&.own .san-card > .bga-cards_card-sides > .front {
+			transform: rotate(180deg);
+			transform-style: flat;
+		}
 
-			.virus-token {
-				rotate: 180deg;
-			}
+		&.own .san-card .virus-token {
+			rotate: 180deg;
 		}
 	}
 
