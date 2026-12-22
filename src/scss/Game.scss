@@ -31,8 +31,9 @@ $GAME_AREA_PADDING: 5px;
 html #custom-game-area .cstm-player-hand {
 	.hand-pile.player-draw-pile,
 	.hand-pile.player-discard-pile {
-		// Include the zone's horizontal padding so the discard stays inside the row.
-		width: calc($CARD_WIDTH * 0.5 + 40px);
+		// Reserve the full zone width, including the discard's stack offset and title.
+		width: max-content;
+		min-width: calc($CARD_WIDTH * 0.5 + 40px);
 	}
 
 	.player-draw-deck,
