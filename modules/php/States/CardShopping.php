@@ -29,6 +29,7 @@ class CardShopping extends GameState {
         if (empty($args['possibleCards'])) {
             return $this->actPass($activePlayerId);
         }
+        $this->game->giveExtraTime($activePlayerId);
     }
 
     /**

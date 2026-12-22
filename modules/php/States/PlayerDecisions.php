@@ -29,6 +29,8 @@ class PlayerDecisions extends GameState {
     function onEnteringState(int $activePlayerId, array $args) {
         if ($args['canCorrupt'] === false && $args['canProgressOnProp'] === false && $args['canHack'] === false) {
             return CardShopping::class;
+        } else {
+            $this->game->giveExtraTime($activePlayerId);
         }
     }
 
@@ -137,7 +139,7 @@ class PlayerDecisions extends GameState {
             $this->game->notify->all('virusTokenMoved', '', ['position' => $position]);
         }
 
-        $this->game->hackingCounter->inc($activePlayerId, -($defenses + $attacks));
+        $this->game->hackingCounter->inc($activePlayerId, - ($defenses + $attacks));
         foreach (['defenses' => $defenses, 'attacks' => $attacks] as $type => $count) {
             if ($count === 0) {
                 continue;
