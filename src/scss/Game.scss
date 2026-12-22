@@ -15,6 +15,7 @@ $CARD_PIXEL_WIDTH: $BASE_CARD_WIDTH * $cardSizeModifier * 1px;
 $CARD_WIDTH: calc(#{$BASE_CARD_WIDTH}px * $cardSizeModifier); //also change in stock-utils.ts
 $CARD_HEIGHT: calc(#{$BASE_CARD_HEIGHT}px * $cardSizeModifier);
 $OPPONENT_HAND_VISIBLE_FRACTION: 0.3;
+$OPPONENT_HAND_FAN_PADDING: 8px;
 $COMPACT_CARD_SCALE: 0.8;
 $COMPACT_TOKEN_GAP: 24px;
 $COMPACT_RIVER_ROW_GAP: 4px;
@@ -183,13 +184,14 @@ html #game_play_area {
 		right: 0;
 		width: 100%;
 		margin-bottom: 10px;
-		height: calc($CARD_HEIGHT * $OPPONENT_HAND_VISIBLE_FRACTION);
+		// Rotated card corners extend below the fan's baseline.
+		height: calc($CARD_HEIGHT * $OPPONENT_HAND_VISIBLE_FRACTION + $OPPONENT_HAND_FAN_PADDING);
 		flex-shrink: 0;
 		overflow: hidden;
 		pointer-events: none;
 		.opponent-hand-cards {
 			position: absolute;
-			bottom: 0;
+			bottom: $OPPONENT_HAND_FAN_PADDING;
 			width: 100%;
 			height: $CARD_HEIGHT;
 			rotate: 180deg;
