@@ -213,6 +213,23 @@ namespace {
         check($game->cardManager->calls === [[1, $choice], [2, $choice]], 'Every material card must be played with the matching choice');
         check(!$game->cardManager->hand, 'Forcing must play the entire remaining hand');
     }
+    [$state, $game] = setupSelection([makeCard(1, 4, true), makeCard(2, 4, true)]);
+    $game->cardManager->played = [makeCard(10, 1), makeCard(11, 1), makeCard(12, 1)];
+    $state->actSelectCards([1], [3], 1);
+    check($state->actForceRemainingCardsToVirus(1) === PlayerTurn::class, 'Forcing red must complete in one action');
+    check($game->cardManager->calls === [[1, 2], [2, 2]], 'Forcing red must replace existing choices and play every remaining material card');
+    check(!$game->cardManager->hand && !$game->globals->get('selectedHandCards'), 'Forcing red must leave no cards waiting for Play selected');
+
+    foreach ([[], [makeCard(1, 2)], [makeCard(1, 4)]] as $hand) {
+        [$state, $game] = setupSelection($hand);
+        try {
+            $state->actForceRemainingCardsToVirus(1);
+            throw new RuntimeException('Invalid red forcing should be rejected');
+        } catch (UserException) {
+            check(!$game->cardManager->calls, 'Invalid red forcing must not play cards');
+        }
+    }
+
     foreach ([[], [makeCard(10, 2), makeCard(11, 3)]] as $played) {
         [$state, $game] = setupSelection([makeCard(1, 4, true)]);
         $game->cardManager->played = $played;

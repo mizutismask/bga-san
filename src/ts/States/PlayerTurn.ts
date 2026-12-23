@@ -157,10 +157,7 @@ export class PlayerTurn {
 				const virus = `<span class="game-symbol game-symbol-${resourceIcons[CARD_TYPE_HACKING]}" aria-hidden="true"></span>`
 				this.bga.statusBar.addActionButton(
 					this.bga.gameui.format_string(_('Force remaining cards to ${type}'), { type: virus }),
-					async () => {
-						await sendSelection(args.selectableHandCards.map(card => ({ ...card, choice: 2 })))
-						return this.game.takeAction('actPlaySelected')
-					},
+					() => this.game.takeAction('actForceRemainingCardsToVirus'),
 					{ id: 'buttonForceRemainingVirus', color: 'secondary' }
 				)
 			}

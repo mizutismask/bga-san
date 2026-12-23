@@ -102,6 +102,16 @@ class PlayerTurn extends GameState {
         return $this->actPlaySelected($activePlayerId);
     }
 
+    #[PossibleAction]
+    public function actForceRemainingCardsToVirus(int $activePlayerId) {
+        $cards = $this->getPossibleCards($activePlayerId);
+        if (!$cards || array_filter($cards, fn($card) => $card->type_arg !== Constants::CARD_TYPE_HARDWARE || !$card->chooseOne)) {
+            throw new UserException(clienttranslate('You cannot force the remaining cards to one type'));
+        }
+        $this->actSelectCards(array_column($cards, 'id'), array_fill(0, count($cards), 2), $activePlayerId);
+        return $this->actPlaySelected($activePlayerId);
+    }
+
     private function getSelectedCards(int $playerId): array {
         $choices = $this->game->globals->get(self::SELECTED_CARDS, []);
         if (!$choices) {

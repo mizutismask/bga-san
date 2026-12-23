@@ -70,6 +70,15 @@ function hand(cards, stateArgs = {}) {
     choose(choice) { const current = chooser; chooser = undefined; current.choose(choice); } };
 }
 
+test('forcing remaining cards to red selects and plays through one server action', async () => {
+  const h = hand([card(1, 4, { chooseOne: true })], {
+    forceRemainingType: 1,
+    selectionCounters: { propaganda: 0, hacking: 0, corruption: 3, income: 0 },
+  });
+  await h.buttons.get('buttonForceRemainingVirus').callback();
+  assert.deepEqual(h.actions, [{ action: 'actForceRemainingCardsToVirus', data: undefined }]);
+});
+
 test('desktop immediate play sends one play action and ignores the second double-click event', () => {
   const cards = [card(1, 2), card(2, 4, { chooseOne: true })];
   const h = hand(cards);
