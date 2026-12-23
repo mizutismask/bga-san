@@ -29,7 +29,7 @@ export class Game extends BaseGame {
 	public propagandaCounters = new Map<number, Counter>()
 	private discardCounters = new Map<number, Counter>()
 	private mainCounters = new Map<keyof ResourceCounters, Counter>()
-	private displayedTooltip: any //dijit.Tooltip
+	private displayedTooltip: dijit.Tooltip | null = null
 
 	constructor(bga: Bga<SanPlayer, Gamedatas<SanPlayer>>) {
 		super()

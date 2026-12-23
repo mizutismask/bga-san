@@ -1,6 +1,17 @@
 import { CardsManager } from './cards/cards'
 import { BgaAnimations } from './libs'
 
+declare global {
+	namespace dijit {
+		class Tooltip {
+			constructor(settings: { label: string; showDelay?: number })
+			state: string
+			open(target: HTMLElement): void
+			close(): void
+		}
+	}
+}
+
 /**
  * Your game interfaces
  */

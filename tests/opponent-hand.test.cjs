@@ -44,7 +44,7 @@ test('opponent hand contains only backs and switches animation source when hidde
   }
   const main = element(), panel = element(), backgrounds = [];
   global.document = { createElement: element, getElementById: id => {
-    assert.equal(id, 'main-zones');
+    assert.equal(id, 'custom-game-area');
     return main;
   } };
   global._ = text => text;
@@ -55,7 +55,7 @@ test('opponent hand contains only backs and switches animation source when hidde
     };
     const hand = new OpponentHand(game, 2, 6);
     assert.equal(main.children[0], hand.element);
-    const cards = hand.element;
+    const cards = hand.element.children[0];
     assert.deepEqual(backgrounds, [0, 0, 0, 0, 0, 0]);
     assert.equal(hand.takeCardSource(), panel);
     hand.element.hidden = false;

@@ -1,6 +1,6 @@
 import { Game } from '../Game'
 import { log } from '../base-game'
-import { SanGamedatas, SanPlayer, PlayerTurnArgs } from '../types'
+import { SanPlayer, PlayerTurnArgs } from '../types'
 import { Utils } from '../utils'
 
 /**
@@ -11,7 +11,7 @@ import { Utils } from '../utils'
 export class NextPlayer {
 	constructor(
 		private game: Game,
-		private bga: Bga<SanPlayer, SanGamedatas>
+		private bga: Bga<SanPlayer, Gamedatas<SanPlayer>>
 	) {}
 
 	/**
